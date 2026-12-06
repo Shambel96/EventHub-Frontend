@@ -4,6 +4,7 @@ import type { Event as AppEvent } from '../types/event';
 import { useApi } from '../composables/useApi';
 import { formatDuration, parseDuration } from '../utils/durationFormatter';
 import { extractList } from '../utils/apiHelpers';
+import { useAuthStore } from './auth';
 
 
 const normalizeEvent = (event: any, resolveMediaUrl: (path?: string | null) => string): AppEvent => ({
@@ -26,9 +27,9 @@ const normalizeEvent = (event: any, resolveMediaUrl: (path?: string | null) => s
   price: event.price !== null && event.price !== undefined ? parseFloat(event.price) : null,
   avgRating: event.avgRating ?? event.rating ?? 0,
   totalRatings: event.totalRatings ?? 0,
-  likesCount: event.likesCount ?? 0,
+  likesCount: event.likesCount ?? event._count?.likes ?? 0,
   isLiked: event.isLiked ?? false,
-  commentsCount: event.commentsCount ?? 0,
+  commentsCount: event.commentsCount ?? event._count?.comments ?? 0,
   isBookmarked: event.isBookmarked ?? false,
 });
 
@@ -49,11 +50,30 @@ export const useEventsStore = defineStore('events', () => {
 
       const eventsList = extractList(response);
       events.value = eventsList.map((e: any) => normalizeEvent(e, resolveMediaUrl));
+      const authStore = useAuthStore();
+      if (authStore.token) await fetchMyInteractions();
     } catch (err: any) {
       error.value = err.data?.message || err.message || 'Failed to fetch events';
       console.error('Fetch Events Error:', err);
     } finally {
       isLoading.value = false;
+    }
+  };
+
+  const fetchMyInteractions = async () => {
+    try {
+      const [likedIds, bookmarkedIds] = await Promise.all([
+        $authFetch<string[]>('/likes'),
+        $authFetch<string[]>('/bookmarks'),
+      ]);
+      const liked = new Set(Array.isArray(likedIds) ? likedIds : []);
+      const bookmarked = new Set(Array.isArray(bookmarkedIds) ? bookmarkedIds : []);
+      for (const event of events.value) {
+        event.isLiked = liked.has(event.id);
+        event.isBookmarked = bookmarked.has(event.id);
+      }
+    } catch (err) {
+      console.error('Failed to load saved event interactions:', err);
     }
   };
 
@@ -336,27 +356,61 @@ export const useEventsStore = defineStore('events', () => {
   };
 
   const toggleLike = async (id: string) => {
+    if (!useAuthStore().token) {
+      await navigateTo('/auth/login');
+      return;
+    }
     const event = events.value.find(e => e.id === id);
-    if (event) {
-      event.isLiked = !event.isLiked;
-      event.likesCount += event.isLiked ? 1 : -1;
-      // try { await EventService.toggleLike(id); } catch(e) { /* revert */ }
+    if (!event) return;
+    const wasLiked = event.isLiked;
+    event.isLiked = !wasLiked;
+    event.likesCount = Math.max(0, event.likesCount + (event.isLiked ? 1 : -1));
+    try {
+      await $authFetch(`/likes/${id}`, { method: 'POST' });
+    } catch (err) {
+      event.isLiked = wasLiked;
+      event.likesCount = Math.max(0, event.likesCount + (wasLiked ? 1 : -1));
+      throw err;
     }
   };
 
   const toggleBookmark = async (id: string) => {
+    if (!useAuthStore().token) {
+      await navigateTo('/auth/login');
+      return;
+    }
     const event = events.value.find(e => e.id === id);
-    if (event) {
-      event.isBookmarked = !event.isBookmarked;
-      // try { await EventService.toggleBookmark(id); } catch(e) { /* revert */ }
+    if (!event) return;
+    const wasBookmarked = event.isBookmarked;
+    event.isBookmarked = !wasBookmarked;
+    try {
+      await $authFetch(`/bookmarks/${id}`, { method: 'POST' });
+    } catch (err) {
+      event.isBookmarked = wasBookmarked;
+      throw err;
     }
   };
 
   const rateEvent = async (id: string, newRating: number) => {
+    if (!useAuthStore().token) {
+      await navigateTo('/auth/login');
+      return;
+    }
     const event = events.value.find(e => e.id === id);
-    if (event) {
-      // Optimistic rating update
-      event.avgRating = parseFloat(((event.avgRating + newRating) / 2).toFixed(1));
+    if (!event) return;
+    const previous = { avgRating: event.avgRating, totalRatings: event.totalRatings };
+    try {
+      const result = await $authFetch<any>(`/ratings/${id}`, {
+        method: 'POST',
+        body: { rating: newRating },
+      });
+      if (result?.avgRating !== undefined) event.avgRating = Number(result.avgRating);
+      if (result?.totalRatings !== undefined) event.totalRatings = Number(result.totalRatings);
+      await fetchEvents();
+    } catch (err) {
+      event.avgRating = previous.avgRating;
+      event.totalRatings = previous.totalRatings;
+      throw err;
     }
   };
 
@@ -399,6 +453,7 @@ export const useEventsStore = defineStore('events', () => {
     passedEvents,
     creationStatus,
     fetchEvents,
+    fetchMyInteractions,
     fetchTotalCount,
     resolveCategoryId,
     addEvent,

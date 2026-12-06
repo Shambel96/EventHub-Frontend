@@ -211,7 +211,7 @@ async function handleSubmit() {
   isLoading.value = true
   try {
     await authStore.register(form.name, form.email, form.password)
-    router.push('/auth/login')
+    router.push('/')
   } catch (err: any) {
     authError.value = err?.message ?? 'Something went wrong. Please try again.'
   } finally {

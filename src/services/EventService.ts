@@ -30,21 +30,21 @@ export const EventService = {
 
   async toggleLike(id: string): Promise<any> {
     const { $authFetch } = useApi();
-    return $authFetch(`/events/${id}/like`, { method: 'POST' });
+    return $authFetch(`/likes/${id}`, { method: 'POST' });
   },
 
   async toggleBookmark(id: string): Promise<any> {
     const { $authFetch } = useApi();
-    return $authFetch(`/events/${id}/bookmark`, { method: 'POST' });
+    return $authFetch(`/bookmarks/${id}`, { method: 'POST' });
   },
 
   async addComment(id: string, comment: string): Promise<any> {
     const { $authFetch } = useApi();
-    return $authFetch(`/events/${id}/comments`, { method: 'POST', body: { comment } });
+    return $authFetch(`/comments/${id}`, { method: 'POST', body: { content: comment } });
   },
 
   async rateEvent(id: string, rating: number): Promise<any> {
     const { $authFetch } = useApi();
-    return $authFetch(`/events/${id}/rating`, { method: 'POST', body: { rating } });
+    return $authFetch(`/ratings/${id}`, { method: 'POST', body: { rating } });
   }
 };

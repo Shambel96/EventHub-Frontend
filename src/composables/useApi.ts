@@ -2,7 +2,7 @@ import { useAuthStore } from '../stores/auth';
 
 export const useApi = () => {
   const config = useRuntimeConfig();
-  const baseURL = (config.public.apiBaseURL as string) || 'http://localhost:3344';
+  const baseURL = (config.public.apiBaseURL as string) || 'http://localhost:3000';
 
   /**
    * Resolve media URLs by prepending the base URL if needed only.

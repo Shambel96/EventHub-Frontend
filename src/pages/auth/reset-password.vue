@@ -93,7 +93,7 @@ const handleSubmit = async () => {
   successMessage.value = '';
 
   try {
-    const response = await $fetch(`${config.public.apiBase}/auth/reset-password`, {
+    const response = await $fetch(`${config.public.apiBaseURL}/auth/reset-password`, {
       method: 'POST',
       body: { 
         token: token.value,

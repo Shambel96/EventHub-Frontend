@@ -60,7 +60,7 @@ const handleSubmit = async () => {
   successMessage.value = '';
 
   try {
-    const response = await $fetch(`${config.public.apiBase}/auth/forgot-password`, {
+    const response = await $fetch(`${config.public.apiBaseURL}/auth/forgot-password`, {
       method: 'POST',
       body: { email: email.value }
     });

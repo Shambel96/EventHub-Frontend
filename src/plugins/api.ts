@@ -3,7 +3,7 @@ import { useAuthStore } from '../stores/auth'
 
 export default defineNuxtPlugin(() => {
   const config  = useRuntimeConfig()
-  const baseURL = config.public.apiBase as string
+  const baseURL = config.public.apiBaseURL as string
 
   async function $api<T = unknown>(
     path: string,

@@ -122,13 +122,14 @@
           </div>
 
           <!-- Comment Input -->
-          <form @submit.prevent="postComment" class="flex gap-4">
+          <form v-if="authStore.isAuthenticated" @submit.prevent="postComment" class="flex gap-4">
             <div class="w-12 h-12 rounded-full bg-brand-yellow flex-shrink-0 flex items-center justify-center font-extrabold text-brand-blue shadow">ME</div>
             <div class="flex-1 relative">
               <textarea v-model="newComment" required rows="2" class="w-full bg-white border-2 border-gray-200 rounded-2xl px-5 py-3 text-sm focus:bg-white focus:border-brand-blue focus:ring-4 focus:ring-brand-blue/10 focus:outline-none transition resize-none shadow-inner" placeholder="Write your comment here..."></textarea>
               <button type="submit" class="absolute bottom-3 right-3 bg-brand-blue text-white px-5 py-2 rounded-xl text-sm font-bold hover:bg-blue-800 transition shadow-lg hover:shadow-xl hover:-translate-y-0.5">Post</button>
             </div>
           </form>
+          <p v-else class="text-sm text-gray-500">Please <NuxtLink to="/auth/login" class="font-bold text-brand-blue underline">sign in</NuxtLink> to leave a comment or rating.</p>
         </section>
       </div>
 
@@ -187,12 +188,16 @@ import { ref, computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import { useEventsStore } from '../../stores/eventsStore';
 import { useAmenitiesStore } from '../../stores/amenitiesStore';
+import { useAuthStore } from '../../stores/auth';
+import { useApi } from '../../composables/useApi';
 import type { Event, EventAmenity } from '../../types/event';
 import { getEventCategoryLabel } from '../../utils/categoryFormatter';
 
 const route = useRoute();
 const eventsStore = useEventsStore();
 const amenitiesStore = useAmenitiesStore();
+const authStore = useAuthStore();
+const { $authFetch } = useApi();
 
 const eventId = route.params.id as string;
 const event = computed(() => eventsStore.getEventById(eventId) as Event | null);
@@ -210,11 +215,12 @@ const galleryImages = computed(() => {
 });
 
 // Init store sync if navigated directly via URL
-onMounted(() => {
+onMounted(async () => {
   if (eventsStore.events.length === 0) {
-    eventsStore.fetchEvents();
+    await eventsStore.fetchEvents();
   }
-  amenitiesStore.fetchAmenities();
+  await amenitiesStore.fetchAmenities();
+  await loadComments();
 });
 
 // Interactive Ratings State
@@ -222,32 +228,42 @@ const hoverRating = ref(0);
 const currentSessionRating = ref(0);
 
 const submitRating = async (rating: number) => {
-  if (currentSessionRating.value) return; // Allow single rating per session for demo
-  currentSessionRating.value = rating;
-  await eventsStore.rateEvent(eventId, rating);
+  if (!authStore.isAuthenticated || currentSessionRating.value) return;
+  try {
+    await eventsStore.rateEvent(eventId, rating);
+    currentSessionRating.value = rating;
+  } catch (error) {
+    console.error('Failed to submit rating:', error);
+  }
 };
 
-// Mock Comments State
 const newComment = ref('');
-const comments = ref([
-  { id: 'c1', author: 'Alex Turner', time: '2 hours ago', text: 'Im so excited for this event! I went last year and the energy was unbelievable. Can someone tell me about the parking situation though?' },
-  { id: 'c2', author: 'Sarah Jenkins', time: '5 hours ago', text: 'This itinerary looks incredibly packed. Definitely grabbing the early bird tickets.' }
-]);
+const comments = ref<Array<{ id: string; author: string; time: string; text: string }>>([]);
+const loadComments = async () => {
+  try {
+    const response = await $authFetch<any>(`/comments/event/${eventId}`);
+    const rows = Array.isArray(response) ? response : response?.data ?? [];
+    comments.value = rows.map((comment: any) => ({
+      id: comment.id,
+      author: comment.user?.name || 'EventHub user',
+      time: new Date(comment.createdAt).toLocaleString(),
+      text: comment.content,
+    }));
+  } catch (error) {
+    console.error('Failed to load event comments:', error);
+  }
+};
 
-const postComment = () => {
-  if (!newComment.value.trim()) return;
-  
-  comments.value.unshift({
-    id: 'c' + Date.now().toString(),
-    author: 'You',
-    time: 'Just now',
-    text: newComment.value
-  });
-  
-  newComment.value = '';
-  // Optimistically increment global comment count state
-  if (event.value) {
-    event.value.commentsCount++;
+const postComment = async () => {
+  const content = newComment.value.trim();
+  if (!content || !authStore.isAuthenticated) return;
+  try {
+    await $authFetch(`/comments/${eventId}`, { method: 'POST', body: { content } });
+    newComment.value = '';
+    await loadComments();
+    if (event.value) event.value.commentsCount = comments.value.length;
+  } catch (error) {
+    console.error('Failed to post event comment:', error);
   }
 };
 </script>

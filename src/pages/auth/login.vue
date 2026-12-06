@@ -51,7 +51,7 @@
       </AuthInput>
 
       <div class="flex justify-end -mt-1">
-        <NuxtLink to="/forgot-password" class="text-xs text-white/40 hover:text-white/70 transition-colors">
+        <NuxtLink to="/auth/forgot-password" class="text-xs text-white/40 hover:text-white/70 transition-colors">
           Forgot password?
         </NuxtLink>
       </div>

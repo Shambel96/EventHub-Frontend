@@ -20,6 +20,9 @@ export const authService = {
       method: 'POST',
       baseURL,
       body: { name, email, password }
-    }).then(res => res.data);
+    }).then((res) => {
+      const payload: any = res.data;
+      return payload.data ?? payload;
+    });
   },
 }
