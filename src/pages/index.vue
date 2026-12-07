@@ -7,12 +7,12 @@
     <!-- Platform Statistics Section -->
     <section class="py-12 bg-white relative z-10 -mt-8 mx-4 sm:mx-8 lg:mx-auto max-w-6xl rounded-2xl shadow-xl border border-gray-100 flex flex-col md:flex-row justify-around items-center gap-8 px-8">
       <div class="text-center p-4">
-        <h3 class="text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-brand-blue to-teal-500 mb-2">5,000+</h3>
-        <p class="text-gray-500 font-bold tracking-widest uppercase text-xs">Total Events Hosted</p>
+        <h3 class="text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-brand-blue to-teal-500 mb-2">{{ formatStat(platformStats?.totalEvents) }}</h3>
+        <p class="text-gray-500 font-bold tracking-widest uppercase text-xs">Total Events</p>
       </div>
       <div class="w-full md:w-px h-px md:h-16 bg-gray-200"></div>
       <div class="text-center p-4">
-        <h3 class="text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-purple-500 to-indigo-500 mb-2">120K+</h3>
+        <h3 class="text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-purple-500 to-indigo-500 mb-2">{{ formatStat(platformStats?.monthlyAttendees) }}</h3>
         <p class="text-gray-500 font-bold tracking-widest uppercase text-xs">Monthly Attendees</p>
       </div>
       <div class="w-full md:w-px h-px md:h-16 bg-gray-200"></div>
@@ -57,9 +57,22 @@
 import { onMounted } from 'vue';
 import HeroSlideshow from '../components/HeroSlideshow.vue';
 import EventCard from '../components/EventCard.vue';
+import { useApi } from '../composables/useApi';
 import { useEventsStore } from '../stores/eventsStore';
 
 const eventsStore = useEventsStore();
+const { $fetchNoAuth } = useApi();
+const { data: platformStats, error: platformStatsError } = useAsyncData(
+  'homepage-platform-stats',
+  () => $fetchNoAuth<{ totalEvents: number; monthlyAttendees: number | null }>('/stats/platform'),
+  { server: false, lazy: true },
+);
+
+const numberFormat = new Intl.NumberFormat('en-US');
+const formatStat = (value?: number | null) => {
+  if (value != null) return numberFormat.format(value);
+  return platformStats.value || platformStatsError.value ? 'N/A' : '—';
+};
 
 onMounted(() => {
   eventsStore.fetchEvents();
