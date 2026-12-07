@@ -11,16 +11,16 @@
 
     <!-- Event Header / Hero -->
     <div class="relative group">
-      <div class="h-64 lg:h-80 w-full rounded-[2.5rem] overflow-hidden shadow-2xl relative">
-        <img 
-          :src="event.images?.[0]?.url || '/placeholder-event.jpg'" 
+      <div class="bg-brand-blue h-80 w-full rounded-[2.5rem] overflow-hidden shadow-2xl relative">
+        <img v-if="event.featuredImage"
+          :src="event.featuredImage"
           class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000"
           alt="Event Hero"
         />
         <div class="absolute inset-0 bg-gradient-to-t from-brand-blue/80 via-brand-blue/20 to-transparent"></div>
         
         <!-- Quick Stats Overlay -->
-        <div class="absolute bottom-8 left-8 right-8 flex justify-between items-end">
+        <div class="absolute bottom-8 left-8 right-8 flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-end">
           <div>
             <span class="px-3 py-1 bg-brand-yellow text-brand-blue text-[10px] font-black uppercase tracking-widest rounded-lg mb-3 inline-block">
               {{ event.category?.name || 'Uncategorized' }}
@@ -50,7 +50,7 @@
             <span class="w-10 h-10 rounded-xl bg-brand-blue/5 flex items-center justify-center text-brand-blue">
                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7" /></svg>
             </span>
-            Deep Dive: Experience Description
+            Description
           </h2>
           <div class="p-8 bg-white border border-gray-100 rounded-[2rem] shadow-sm leading-relaxed text-gray-600 font-medium">
             {{ event.description }}
@@ -59,7 +59,7 @@
 
         <!-- Dynamic Steps / Experience Flow -->
         <section v-if="event.steps && event.steps.length">
-          <h2 class="text-xl font-black text-brand-blue mb-8 border-b border-gray-50 pb-4">The Experience Flow</h2>
+          <h2 class="text-xl font-black text-brand-blue mb-8 border-b border-gray-50 pb-4">Itinerary</h2>
           <div class="space-y-6">
             <div v-for="step in event.steps" :key="step.id" class="flex gap-6 group">
               <div class="flex flex-col items-center">
@@ -83,7 +83,7 @@
           <div class="flex flex-wrap gap-4">
             <div v-for="amenity in event.amenities" :key="amenity.amenityId" class="px-6 py-3 bg-white border border-gray-100 rounded-2xl flex items-center gap-3 shadow-sm hover:shadow-md transition-shadow">
               <div class="w-2 h-2 rounded-full bg-green-500"></div>
-              <span class="text-xs font-black uppercase tracking-widest text-brand-blue">{{ amenitiesStore.getAmenityName(amenity.amenityId) }}</span>
+              <span class="text-xs font-black uppercase tracking-widest text-brand-blue">{{ amenity.amenity?.name || amenitiesStore.getAmenityName(amenity.amenityId) }}</span>
             </div>
           </div>
         </section>
@@ -127,9 +127,9 @@
           </div>
           
           <div class="pt-8 border-t border-gray-50">
-            <p class="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 mb-4">Investment</p>
+            <p class="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 mb-4">Admission</p>
             <div class="flex items-end gap-2">
-              <span class="text-4xl font-black text-brand-blue">${{ event.price }}</span>
+              <span class="text-4xl font-black text-brand-blue">{{ event.isPaid ? '$' + event.price : 'Free' }}</span>
               <span class="text-[10px] font-black text-gray-300 uppercase tracking-widest mb-2">per person</span>
             </div>
           </div>
@@ -139,7 +139,7 @@
         <section class="p-8 bg-brand-blue rounded-[2rem] text-white shadow-xl shadow-brand-blue/20 relative overflow-hidden group">
           <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-white/5 rounded-full blur-3xl group-hover:scale-150 transition-transform duration-700"></div>
           <div class="relative z-10 space-y-6">
-            <p class="text-xs font-black uppercase tracking-widest opacity-60">Engagement Pulse</p>
+            <p class="text-xs font-black uppercase tracking-widest opacity-60">Engagement</p>
             <div class="grid grid-cols-2 gap-6 text-center">
               <div>
                 <p class="text-3xl font-black">{{ event.likesCount }}</p>
@@ -169,39 +169,60 @@
       :is-open="isEditModalOpen"
       :event="event"
       @close="isEditModalOpen = false"
-      @updated="handleUpdateSuccess"
+      @updated="refresh()"
     />
   </div>
 
   <!-- Loading State -->
-  <div v-else class="min-h-screen flex items-center justify-center">
+  <div v-else-if="isLoading" class="min-h-screen flex items-center justify-center">
     <div class="text-center space-y-6">
       <div class="w-16 h-16 border-4 border-brand-blue/10 border-t-brand-blue rounded-full animate-spin mx-auto"></div>
       <p class="text-xs font-black text-brand-blue uppercase tracking-[0.3em] animate-pulse">Syncing experience data...</p>
     </div>
   </div>
+  <div v-else class="min-h-screen flex items-center justify-center">
+    <div class="text-center space-y-5">
+      <p class="text-lg font-black text-brand-blue">{{ loadError || 'Event not found.' }}</p>
+      <NuxtLink to="/admin/events" class="inline-flex px-5 py-3 bg-brand-blue text-white rounded-xl font-bold text-sm">
+        Back to Events
+      </NuxtLink>
+    </div>
+  </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { computed, ref, onMounted } from 'vue';
 import { useEventsStore } from '../../../stores/eventsStore';
 import { useAmenitiesStore } from '../../../stores/amenitiesStore';
 import ConfirmationModal from '../../../components/common/ConfirmationModal.vue';
 import EditEventModal from '../../../components/admin/EditEventModal.vue';
 
 definePageMeta({
-  layout: 'admin'
+  layout: 'admin', middleware: 'admin'
 });
 
+const toast = useToast();
 const route = useRoute();
 const router = useRouter();
 const eventsStore = useEventsStore();
 const amenitiesStore = useAmenitiesStore();
 
-const event = computed(() => {
-  const routeId = Array.isArray(route.params.id) ? route.params.id[0] : route.params.id;
-  return eventsStore.events.find(e => String(e.id) === String(routeId)) || null;
+const routeId = computed(() => {
+  const id = route.params.id;
+  return String(Array.isArray(id) ? id[0] || '' : id || '');
 });
+
+const { data: event, pending: isLoading, error: requestError, refresh } = await useAsyncData(
+  () => 'admin-event-' + routeId.value,
+  async () => {
+    if (!routeId.value) throw new Error('No event ID was provided.');
+    return eventsStore.fetchEventById(routeId.value);
+  },
+);
+
+const loadError = computed(() =>
+  requestError.value?.data?.message || requestError.value?.message || 'Could not load this event.',
+);
 
 const showDeleteModal = ref(false);
 const isEditModalOpen = ref(false);
@@ -212,17 +233,16 @@ const triggerDelete = () => {
 
 const onConfirmDelete = async () => {
   if (!event.value) return;
-  await eventsStore.deleteEvent(event.value.id);
+  if (!await eventsStore.deleteEvent(event.value.id)) {
+    showDeleteModal.value = false;
+    toast.error(eventsStore.error);
+    return;
+  }
   router.push('/admin/events');
 };
 
 const openEditModal = () => {
   isEditModalOpen.value = true;
-};
-
-const handleUpdateSuccess = () => {
-  // Store update logic is handled within the modal and reflected by computed
-  console.log('Event updated successfully');
 };
 
 const formatDate = (dateStr) => {
@@ -234,10 +254,7 @@ const formatDate = (dateStr) => {
   });
 };
 
-onMounted(async () => {
-  if (!eventsStore.events.length) {
-    await eventsStore.fetchEvents();
-  }
+onMounted(() => {
   amenitiesStore.fetchAmenities();
 });
 </script>
