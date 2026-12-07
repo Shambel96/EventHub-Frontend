@@ -85,10 +85,27 @@ export const useAuthStore = defineStore('auth', () => {
     persist()
   }
 
-  function logout() {
+  function clearSession() {
     token.value = null
     user.value  = null
     persist()
+  }
+
+  async function logout() {
+    const sessionToken = token.value
+    if (sessionToken) {
+      try {
+        await $fetchNoAuth('/auth/logout', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${sessionToken}` },
+          timeout: 10000,
+        })
+      } catch (error: any) {
+        // An expired or previously revoked token already has no server access.
+        if (error.response?.status !== 401) throw error
+      }
+    }
+    if (token.value === sessionToken) clearSession()
   }
 
   function setToken(newToken: string | null) {
@@ -142,6 +159,7 @@ export const useAuthStore = defineStore('auth', () => {
     login,
     register,
     logout,
+    clearSession,
     setToken,
     fetchProfile,
     updateProfile,
