@@ -10,7 +10,7 @@
       <div class="absolute inset-0 bg-brand-blue/30 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
       
       <!-- Bookmark Pill positioned top right inside image -->
-      <button @click.stop="eventsStore.toggleBookmark(event.id)" class="absolute top-3 right-3 bg-white/20 hover:bg-white/40 backdrop-blur-sm p-1.5 rounded-full transition shadow text-white z-20">
+      <button @click.stop="eventsStore.toggleBookmark(event)" class="absolute top-3 right-3 bg-white/20 hover:bg-white/40 backdrop-blur-sm p-1.5 rounded-full transition shadow text-white z-20">
          <svg :class="{ 'fill-brand-yellow text-brand-yellow': event.isBookmarked }" class="w-5 h-5 drop-shadow" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"></path></svg>
       </button>
       <!-- Rating Pill positioned top left inside image -->
@@ -48,7 +48,7 @@
         
         <!-- Social Interactions Row -->
         <div class="flex gap-5 items-center mb-4 border-t border-gray-100 pt-3">
-          <button @click.stop="eventsStore.toggleLike(event.id)" :class="{'text-pink-500': event.isLiked, 'text-gray-400': !event.isLiked}" class="flex items-center gap-1.5 hover:text-pink-400 transition text-sm font-semibold group">
+          <button @click.stop="eventsStore.toggleLike(event)" :class="{'text-pink-500': event.isLiked, 'text-gray-400': !event.isLiked}" class="flex items-center gap-1.5 hover:text-pink-400 transition text-sm font-semibold group">
             <svg :class="{'fill-pink-500': event.isLiked}" class="w-5 h-5 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
             <span>{{ event.likesCount }}</span>
           </button>
