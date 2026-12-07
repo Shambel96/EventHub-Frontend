@@ -9,9 +9,10 @@ export default defineNuxtConfig({
       autoprefixer: {},
     },
   },
+  routeRules: { '/admin': { ssr: false }, '/admin/**': { ssr: false } },
   runtimeConfig: {
     public: {
-      apiBaseURL: process.env.NUXT_PUBLIC_API_BASE_URL || 'http://localhost:3000',
+      apiBaseURL: process.env.NUXT_PUBLIC_API_BASE_URL || 'http://localhost:5000',
     }
   }
 });
