@@ -16,7 +16,7 @@
       <div class="px-6 lg:px-10 -mt-12 lg:-mt-16 flex flex-col md:flex-row items-center md:items-end gap-6 lg:gap-8 pb-10 border-b border-gray-100">
         <div class="relative group">
           <div class="w-40 h-40 rounded-3xl border-8 border-white shadow-2xl overflow-hidden group-hover:rotate-2 transition-transform duration-500">
-            <img :src="user.avatar" alt="User avatar" class="w-full h-full object-cover" />
+            <img v-if="user.avatar" :src="user.avatar" alt="" class="w-full h-full object-cover" /><span v-else class="grid h-full place-items-center bg-gray-100 text-4xl font-bold">{{ user.name.charAt(0) }}</span>
           </div>
         </div>
         
@@ -32,8 +32,8 @@
           <div class="flex items-center gap-4">
              <div class="relative group/select">
                 <select 
-                  :value="user.role"
-                  @change="triggerUpdate('role', $event.target.value)"
+                  :disabled="auth.user?.id === user.id || usersStore.isLoading" aria-label="Member role" :value="user.role"
+                  @change="triggerUpdate('role', $event.target.value); $event.target.value = user.role"
                   class="appearance-none border border-transparent hover:border-brand-blue/20 text-[10px] font-black uppercase tracking-widest px-6 py-2.5 rounded-full cursor-pointer focus:ring-4 focus:ring-brand-blue/5 outline-none transition-all shadow-sm"
                   :class="roleStyles[user.role]"
                 >
@@ -46,15 +46,15 @@
 
               <div class="relative group/select text-xs">
                 <select 
-                  :value="user.status"
-                  @change="triggerUpdate('status', $event.target.value)"
+                  :disabled="auth.user?.id === user.id || usersStore.isLoading" aria-label="Account status" :value="user.status"
+                  @change="triggerUpdate('status', $event.target.value); $event.target.value = user.status"
                   class="appearance-none bg-white border border-gray-200 hover:border-brand-blue/20 text-gray-500 font-bold px-6 py-2.5 pl-10 rounded-2xl cursor-pointer focus:ring-4 focus:ring-brand-blue/5 outline-none transition-all shadow-sm"
                 >
                   <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
+                  <option value="banned">Banned</option>
                   <option value="suspended">Suspended</option>
                 </select>
-                <span class="w-2.5 h-2.5 rounded-full absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none shadow-sm" :class="user.status === 'active' ? 'bg-green-500' : user.status === 'inactive' ? 'bg-gray-400' : 'bg-red-500'"></span>
+                <span class="w-2.5 h-2.5 rounded-full absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none shadow-sm" :class="user.status === 'active' ? 'bg-green-500' : user.status === 'banned' ? 'bg-gray-400' : 'bg-red-500'"></span>
                 <svg class="w-3 h-3 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none opacity-40" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
               </div>
           </div>
@@ -65,7 +65,7 @@
     <!-- Details Grid -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-12">
       <!-- Left Column: Personal Info (Read-Only) -->
-      <div class="md:col-span-2 space-y-12">
+      <div class="md:col-span-3 space-y-8">
         <section>
           <h2 class="text-xl font-black text-brand-blue mb-6 flex items-center gap-3">
              <span class="w-8 h-8 rounded-lg bg-brand-blue/5 flex items-center justify-center text-brand-blue">
@@ -88,53 +88,6 @@
           </div>
         </section>
 
-        <!-- Placeholder for Activity -->
-        <section>
-          <h2 class="text-xl font-black text-brand-blue mb-6 flex items-center gap-3">
-            <span class="w-8 h-8 rounded-lg bg-brand-blue/5 flex items-center justify-center text-brand-blue">
-               <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>
-            </span>
-            Recent Platform Activity
-          </h2>
-          <div class="grid grid-cols-1 gap-4 opacity-40 grayscale">
-            <div v-for="i in 3" :key="i" class="h-16 bg-gray-100/50 rounded-2xl border border-dashed border-gray-300 flex items-center justify-center text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">
-              Activity History Log Entry {{ i }}
-            </div>
-          </div>
-          <p class="text-center mt-6 text-[10px] font-black text-gray-300 uppercase tracking-widest italic">Live activity tracking coming soon in v2.0</p>
-        </section>
-      </div>
-
-      <!-- Right Column: Stats Snapshot -->
-      <div class="space-y-12">
-        <section class="bg-white border border-gray-100 p-8 rounded-3xl shadow-sm">
-          <h3 class="text-xs font-black uppercase tracking-widest text-gray-400 mb-8 border-b border-gray-50 pb-4">Activity Summary</h3>
-          <div class="space-y-8">
-            <div>
-              <p class="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 mb-2">Total Events Attended</p>
-              <p class="text-5xl font-black text-brand-blue">{{ user.totalEventsAttended }}</p>
-            </div>
-            <div>
-              <p class="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 mb-2">Member Standing</p>
-              <dev class="flex items-center gap-2">
-                 <span class="w-3 h-3 rounded-full bg-brand-yellow"></span>
-                 <p class="text-xl font-black text-brand-blue">Active Contributor</p>
-              </dev>
-            </div>
-          </div>
-        </section>
-
-        <section class="p-8 bg-brand-blue rounded-3xl text-white shadow-xl shadow-brand-blue/10 relative overflow-hidden group">
-          <div class="absolute inset-0 bg-gradient-to-br from-teal-500/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
-          <div class="relative z-10">
-            <h3 class="text-xs font-black uppercase tracking-widest opacity-60 mb-6 font-sans">Quick Admin Actions</h3>
-            <div class="space-y-4">
-              <button class="w-full py-4 bg-white/10 hover:bg-white/20 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all">Reset Account Password</button>
-              <button class="w-full py-4 bg-white/10 hover:bg-white/20 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all">Send Direct Message</button>
-              <button class="w-full py-4 bg-red-500/80 hover:bg-red-500 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all">Request Deletion</button>
-            </div>
-          </div>
-        </section>
       </div>
     </div>
 
@@ -150,8 +103,8 @@
   
   <div v-else class="min-h-screen flex items-center justify-center">
     <div class="text-center space-y-6">
-      <div class="w-16 h-16 border-4 border-brand-blue/10 border-t-brand-blue rounded-full animate-spin mx-auto"></div>
-      <p class="text-xs font-black text-brand-blue uppercase tracking-[0.3em] animate-pulse">Retrieving member core data...</p>
+      <div v-if="usersStore.isLoading" class="w-16 h-16 border-4 border-brand-blue/10 border-t-brand-blue rounded-full animate-spin mx-auto"></div>
+      <p class="text-xs font-black text-brand-blue uppercase tracking-[0.3em] animate-pulse">{{ usersStore.isLoading ? 'Loading member…' : usersStore.error || 'Member not found' }}</p>
     </div>
   </div>
 </template>
@@ -162,10 +115,12 @@ import { useUsersStore } from '../../../stores/usersStore';
 import ConfirmationModal from '../../../components/common/ConfirmationModal.vue';
 
 definePageMeta({
-  layout: 'admin'
+  layout: 'admin', middleware: 'admin'
 });
 
 const route = useRoute();
+const toast = useToast();
+const auth = useAuthStore();
 const usersStore = useUsersStore();
 
 const user = computed(() => usersStore.users.find(u => u.id === route.params.id) || null);
@@ -173,7 +128,6 @@ const user = computed(() => usersStore.users.find(u => u.id === route.params.id)
 const personalInfo = computed(() => [
   { label: 'Full Legal Name', value: user.value?.name },
   { label: 'Primary Email Address', value: user.value?.email },
-  { label: 'Current Residency', value: user.value?.location },
   { label: 'Member Since', value: user.value?.joinedDate },
 ]);
 
@@ -194,14 +148,14 @@ const triggerUpdate = (type, newValue) => {
 
   pendingUpdate.value = { id: user.value.id, [type]: newValue };
   modalTitle.value = `Confirm Admin Modification`;
-  modalMessage.value = `Are you sure you want to change ${user.value.name}'s ${type} to ${newValue.toUpperCase()}? This action is logged and affects their platform permissions.`;
+  modalMessage.value = `Are you sure you want to change ${user.value.name}'s ${type} to ${newValue.toUpperCase()}? This changes their platform access.`;
   showModal.value = true;
 };
 
 const onConfirm = async () => {
   if (pendingUpdate.value) {
     const { id, ...updates } = pendingUpdate.value;
-    await usersStore.updateUser(id, updates);
+    if (!await usersStore.updateUser(id, updates)) toast.error(usersStore.error);
     showModal.value = false;
     pendingUpdate.value = null;
   }
