@@ -18,8 +18,10 @@
 
     <form @submit.prevent="handleSubmit" v-if="!successMessage" class="space-y-5">
       <div>
-        <label class="block text-sm font-medium text-gray-300 mb-1.5">New Password</label>
+        <label for="new-password" class="block text-sm font-medium text-gray-300 mb-1.5">New Password</label>
         <input 
+          id="new-password"
+          autocomplete="new-password"
           v-model="newPassword" 
           type="password" 
           required 
@@ -31,8 +33,10 @@
       </div>
 
       <div>
-        <label class="block text-sm font-medium text-gray-300 mb-1.5">Confirm New Password</label>
+        <label for="confirm-password" class="block text-sm font-medium text-gray-300 mb-1.5">Confirm New Password</label>
         <input 
+          id="confirm-password"
+          autocomplete="new-password"
           v-model="confirmPassword" 
           type="password" 
           required 
@@ -47,14 +51,15 @@
           type="submit" 
           variant="primary" 
           :loading="loading"
-          :disabled="!tokenExists"
+          :disabled="!tokenExists || loading"
         >
           Reset Password
         </AuthButton>
       </div>
       
       <p v-if="!tokenExists" class="mt-3 text-sm text-red-400 text-center">
-        Missing reset token. Please use the link from your email.
+        Please use the reset link from your email.
+        <NuxtLink to="/auth/forgot-password" class="underline">Request a new link</NuxtLink>
       </p>
     </form>
   </AuthCard>
@@ -73,7 +78,7 @@ const loading = ref(false);
 const successMessage = ref('');
 const errorMessage = ref('');
 
-const token = computed(() => route.query.token);
+const token = computed(() => typeof route.query.token === 'string' ? route.query.token : '');
 const tokenExists = computed(() => !!token.value);
 
 onMounted(() => {
@@ -83,6 +88,11 @@ onMounted(() => {
 });
 
 const handleSubmit = async () => {
+  if (loading.value) return;
+  if (!tokenExists.value || newPassword.value.length < 8) {
+    errorMessage.value = 'Use your email reset link and enter a password of at least 8 characters.';
+    return;
+  }
   if (newPassword.value !== confirmPassword.value) {
     errorMessage.value = 'Passwords do not match.';
     return;
@@ -101,7 +111,9 @@ const handleSubmit = async () => {
       }
     });
 
-    successMessage.value = response.message;
+    successMessage.value = response.message || 'Password updated. You can now sign in.';
+    newPassword.value = '';
+    confirmPassword.value = '';
 
   } catch (error) {
     const msg = error.data?.message;
