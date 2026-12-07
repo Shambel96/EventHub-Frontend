@@ -42,6 +42,7 @@ export interface Event {
   description: string;
   startDate: string;   // API field
   endDate: string;
+  durationMinutes?: number;
   duration: string | number; // raw mins from API, formatted string in UI
   price: number | null;
   isPaid: boolean;
