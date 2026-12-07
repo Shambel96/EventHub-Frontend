@@ -47,39 +47,40 @@
           {{ cat.name }}
         </button>
       </div>
+      <p v-if="categoriesError" class="mt-2 text-sm text-gray-500">Categories could not be loaded.</p>
     </div>
 
     <!-- Loading State -->
-    <div v-if="eventsStore.isLoading" class="flex justify-center py-20">
+    <div v-if="status === 'pending' || status === 'idle'" class="flex justify-center py-20">
       <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-blue"></div>
     </div>
     
     <!-- Error State -->
-    <div v-else-if="eventsStore.error" class="bg-red-50 text-red-600 p-4 rounded-lg flex items-center">
+    <div v-else-if="eventsError" class="bg-red-50 text-red-600 p-4 rounded-lg flex items-center">
       <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-      {{ eventsStore.error }}
+      {{ eventsError.data?.message || 'Unable to load events. Please try again.' }}
     </div>
     
     <!-- Empty State -->
-    <div v-else-if="eventsStore.events.length === 0" class="text-center py-20 bg-gray-50 border-2 border-dashed border-gray-200 rounded-xl">
+    <div v-else-if="!eventsPage?.items.length" class="text-center py-20 bg-gray-50 border-2 border-dashed border-gray-200 rounded-xl">
       <h3 class="text-xl font-semibold text-gray-700 mb-2">No events found</h3>
-      <p class="text-gray-500">Be the first to create an exciting event!</p>
+      <p class="text-gray-500">{{ search || activeCategoryFilter !== 'All' ? 'Try a different search or category.' : 'Be the first to create an exciting event!' }}</p>
     </div>
 
     <!-- Events Grid -->
     <div v-else class="space-y-12">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
         <EventCard 
-          v-for="event in paginatedEvents" 
+          v-for="event in eventsPage.items"
           :key="event.id" 
           :event="event" 
         />
       </div>
 
       <!-- Pagination Controls -->
-      <div v-if="totalPages > 1" class="flex flex-col sm:flex-row justify-center items-center gap-4 pt-6 border-t border-gray-200">
+      <nav v-if="totalPages > 1" aria-label="Events pagination" class="flex flex-col sm:flex-row justify-center items-center gap-4 pt-6 border-t border-gray-200">
         <button 
-          @click="prevPage" 
+          @click="goToPage(currentPage - 1)"
           :disabled="currentPage === 1"
           class="px-5 py-2.5 rounded-xl font-bold transition flex items-center gap-2 shadow-sm"
           :class="currentPage === 1 ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-white text-brand-blue border border-gray-200 hover:bg-blue-50 hover:border-blue-200'"
@@ -88,11 +89,12 @@
           Previous
         </button>
         
-        <div class="flex space-x-2 overflow-x-auto py-1">
+        <div class="flex max-w-full space-x-2 overflow-x-auto py-1">
            <button 
              v-for="page in totalPages" 
              :key="page"
              @click="goToPage(page)"
+             :aria-current="currentPage === page ? 'page' : undefined"
              class="min-w-[40px] h-10 px-2 rounded-lg font-bold transition flex items-center justify-center shadow-sm"
              :class="currentPage === page ? 'bg-brand-blue text-white' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'"
            >
@@ -101,7 +103,7 @@
         </div>
 
         <button 
-          @click="nextPage" 
+          @click="goToPage(currentPage + 1)"
           :disabled="currentPage === totalPages"
           class="px-5 py-2.5 rounded-xl font-bold transition flex items-center gap-2 shadow-sm"
           :class="currentPage === totalPages ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-white text-brand-blue border border-gray-200 hover:bg-blue-50 hover:border-blue-200'"
@@ -109,7 +111,7 @@
           Next
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
         </button>
-      </div>
+      </nav>
     </div>
   </div>
 </template>
@@ -119,106 +121,59 @@ import { onMounted, ref, computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useEventsStore } from '../../stores/eventsStore';
 import EventCard from '../../components/EventCard.vue';
-import { formatCategoryName, getEventCategoryLabel } from '../../utils/categoryFormatter';
+import { useApi } from '../../composables/useApi';
 
 const route = useRoute();
 const eventsStore = useEventsStore();
+const { $fetchNoAuth } = useApi();
 
-const currentPage = ref(1);
-const itemsPerPage = 9;
-
+const requestedPage = ref(1);
 const searchQuery = ref('');
+const search = ref('');
 const activeCategoryFilter = ref('All');
 
-// Initialize filter from query if user clicked 'Discover' in navbar
-onMounted(() => {
-  eventsStore.fetchEvents();
-  if (route.query.focusSearch) {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
+watch(searchQuery, (value, _, onCleanup) => {
+  const timeout = setTimeout(() => {
+    search.value = value.trim();
+  }, 250);
+  onCleanup(() => clearTimeout(timeout));
 });
 
-const presetCategories = [
-  'Conference',
-  'Music Festival',
-  'Tech Workshop',
-  'Business Networking',
-  'Live Concert',
-  'Art Exhibition',
-  'Local Meetup',
-  'Online Webinar',
-  'tech',
-  'music',
-  'education'
-];
+watch([search, activeCategoryFilter], () => {
+  requestedPage.value = 1;
+}, { flush: 'sync' });
 
-const categoryOptions = computed(() => {
-  const categoryMap = new Map<string, string>();
+const { data: eventsPage, status, error: eventsError } = useAsyncData(
+  'explore-events-page',
+  (_, { signal }) => eventsStore.fetchEventsPage({
+    page: requestedPage.value,
+    search: search.value || undefined,
+    categoryId: activeCategoryFilter.value === 'All' ? undefined : activeCategoryFilter.value,
+  }, signal),
+  { server: false, lazy: true, deep: true, watch: [requestedPage, search, activeCategoryFilter] },
+);
 
-  presetCategories.forEach((category) => {
-    categoryMap.set(category, formatCategoryName(category));
-  });
+const { data: categoryOptions, error: categoriesError } = useAsyncData(
+  'explore-event-categories',
+  async (_, { signal }) => {
+    const response = await $fetchNoAuth<{ data: { id: string; name: string }[] }>('/categories', { signal });
+    return response.data;
+  },
+  { server: false, lazy: true },
+);
 
-  eventsStore.events.forEach((event) => {
-    if (!event.categoryId || event.categoryId === 'unspecified') return;
-    categoryMap.set(event.categoryId, getEventCategoryLabel(event));
-  });
-
-  return Array.from(categoryMap.entries())
-    .map(([id, name]) => ({ id, name }))
-    .sort((a, b) => a.name.localeCompare(b.name));
-});
-
-const filteredEvents = computed(() => {
-  let list = eventsStore.events;
-  if (activeCategoryFilter.value !== 'All') {
-    list = list.filter(e => e.categoryId === activeCategoryFilter.value);
-  }
-  if (searchQuery.value.trim()) {
-    const q = searchQuery.value.toLowerCase();
-    list = list.filter(e => 
-      e.title.toLowerCase().includes(q) || 
-      e.description.toLowerCase().includes(q)
-    );
-  }
-  return list;
-});
-
-// Watch for filter changes and reset pagination
-watch([searchQuery, activeCategoryFilter], () => {
-  currentPage.value = 1;
-});
-
-const totalPages = computed(() => {
-  return Math.ceil(filteredEvents.value.length / itemsPerPage);
-});
-
-const paginatedEvents = computed(() => {
-  const start = (currentPage.value - 1) * itemsPerPage;
-  const end = start + itemsPerPage;
-  return filteredEvents.value.slice(start, end);
-});
-
-const prevPage = () => {
-  if (currentPage.value > 1) {
-    currentPage.value--;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-};
-
-const nextPage = () => {
-  if (currentPage.value < totalPages.value) {
-    currentPage.value++;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-};
+const currentPage = computed(() => eventsPage.value?.page ?? 1);
+const totalPages = computed(() => eventsPage.value?.totalPages ?? 0);
 
 const goToPage = (page: number) => {
-  currentPage.value = page;
+  if (page < 1 || page > totalPages.value || page === currentPage.value) return;
+  requestedPage.value = page;
   window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
 onMounted(() => {
-  eventsStore.fetchEvents();
+  if (route.query.focusSearch) {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 });
 </script>
