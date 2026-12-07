@@ -47,7 +47,7 @@
               </button>
               
               <!-- Dropdown -->
-              <div class="absolute right-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-gray-100 py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all transform scale-95 group-hover:scale-100 origin-top-right">
+              <div class="absolute right-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-gray-100 py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:visible group-focus-within:opacity-100 group-focus-within:scale-100 transition-all transform scale-95 group-hover:scale-100 origin-top-right">
                 <NuxtLink
                   v-if="dashboardLink"
                   :to="dashboardLink.path"
@@ -60,13 +60,7 @@
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
                   My Profile
                 </NuxtLink>
-                <button 
-                  @click="handleLogout" 
-                  class="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 font-medium transition-colors"
-                >
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4-4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
-                  Logout
-                </button>
+                <SignOutButton redirect="/" class="w-full" @signed-out="isMobileMenuOpen = false" />
               </div>
             </div>
           </template>
@@ -131,9 +125,7 @@
             <NuxtLink :to="profileLink" @click="isMobileMenuOpen = false" class="block px-4 py-3 rounded-xl text-base font-bold text-gray-600 hover:bg-gray-50">
               My Profile
             </NuxtLink>
-            <button @click="handleLogout" class="w-full text-left px-4 py-3 rounded-xl text-base font-bold text-red-600 hover:bg-red-50">
-              Logout
-            </button>
+            <SignOutButton redirect="/" class="w-full" @signed-out="isMobileMenuOpen = false" />
           </div>
           <div v-else class="flex flex-col gap-3 p-4">
             <NuxtLink to="/auth/login" @click="isMobileMenuOpen = false" class="text-center py-3 font-bold text-gray-600 border border-gray-200 rounded-xl">
@@ -152,11 +144,11 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onUnmounted } from 'vue';
 import { useAuthStore } from '../../stores/auth';
-import { useRoute, useRouter } from 'vue-router';
+import SignOutButton from './SignOutButton.vue';
+import { useRoute } from 'vue-router';
 
 const authStore = useAuthStore();
 const route = useRoute();
-const router = useRouter();
 
 const isScrolled = ref(false);
 const isMobileMenuOpen = ref(false);
@@ -192,12 +184,6 @@ const isActive = (path: string) => {
 
 const handleScroll = () => {
   isScrolled.value = window.scrollY > 20;
-};
-
-const handleLogout = async () => {
-  isMobileMenuOpen.value = false;
-  authStore.logout();
-  await router.push('/');
 };
 
 onMounted(() => {
