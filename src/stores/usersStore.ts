@@ -17,7 +17,7 @@ export const useUsersStore = defineStore('users', () => {
     error.value = null;
     try {
       const response = await $authFetch<any>('/users');
-      console.log('Users API Response:', response);
+
 
       const usersList = extractList(response);
       users.value = usersList.map((u: any) => ({
@@ -48,6 +48,7 @@ export const useUsersStore = defineStore('users', () => {
 
   const updateUser = async (id: string, updates: Partial<User>) => {
     isLoading.value = true;
+    error.value = null;
     try {
       // If updating role, use the specific /role endpoint
       if (updates.role) {
@@ -57,6 +58,12 @@ export const useUsersStore = defineStore('users', () => {
         });
       }
       
+      if (updates.status) {
+        await $authFetch(`/users/${id}/status`, {
+          method: 'PATCH',
+          body: { status: updates.status.toUpperCase() }
+        });
+      }
       // Update local state
       const userIndex = users.value.findIndex(u => u.id === id);
       const user = users.value[userIndex];
@@ -65,7 +72,7 @@ export const useUsersStore = defineStore('users', () => {
       }
       return true;
     } catch (err: any) {
-      error.value = err.message || 'Failed to update user';
+      error.value = err.data?.message || 'Failed to update user';
       return false;
     } finally {
       isLoading.value = false;
