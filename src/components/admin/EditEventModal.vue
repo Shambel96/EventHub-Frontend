@@ -25,8 +25,11 @@
             </div>
             
             <div class="space-y-2">
-              <label class="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-2">Category Identification</label>
-              <input v-model="form.categoryId" type="text" class="w-full px-6 py-4 bg-gray-50 border border-transparent focus:bg-white focus:border-brand-blue/20 rounded-2xl outline-none font-bold text-brand-blue transition-all" />
+              <label class="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-2">Category</label>
+              <select v-model="form.categoryId" aria-label="Category" class="w-full px-6 py-4 bg-gray-50 border border-transparent focus:bg-white focus:border-brand-blue/20 rounded-2xl outline-none font-bold text-brand-blue transition-all">
+                <option v-if="!categories.length" :value="event.categoryId">{{ event.category?.name }}</option>
+                <option v-for="category in categories" :key="category.id" :value="category.id">{{ category.name }}</option>
+              </select>
             </div>
 
             <div class="space-y-2">
@@ -43,11 +46,11 @@
           <!-- Logistics Section -->
           <section class="grid grid-cols-1 md:grid-cols-3 gap-8 p-8 bg-gray-50/50 rounded-3xl border border-gray-100">
              <div class="space-y-2">
-              <label class="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-2">Begin Date</label>
+              <label class="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-2">Start (UTC)</label>
               <input v-model="form.startDate" type="datetime-local" class="w-full px-4 py-3 bg-white border border-gray-100 rounded-xl outline-none font-bold text-brand-blue text-xs transition-all" />
             </div>
             <div class="space-y-2">
-              <label class="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-2">End Date</label>
+              <label class="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-2">End (UTC)</label>
               <input v-model="form.endDate" type="datetime-local" class="w-full px-4 py-3 bg-white border border-gray-100 rounded-xl outline-none font-bold text-brand-blue text-xs transition-all" />
             </div>
             <div class="space-y-2">
@@ -59,15 +62,9 @@
           <!-- Amenities Section -->
           <section>
              <h3 class="text-xs font-black uppercase tracking-widest text-brand-blue mb-4 ml-2">Included Amenities</h3>
-             <div class="flex flex-wrap gap-3">
-                <div v-for="(amenity, idx) in form.amenities" :key="idx" class="flex items-center gap-2 px-4 py-2 bg-brand-blue/5 rounded-xl border border-brand-blue/10">
-                   <span class="text-[10px] font-black uppercase text-brand-blue">{{ amenity }}</span>
-                   <button @click="removeAmenity(idx)" class="text-red-400 hover:text-red-600 transition-colors">
-                      <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
-                   </button>
-                </div>
-                <button @click="addAmenity" class="px-4 py-2 border-2 border-dashed border-gray-200 rounded-xl text-[10px] font-black uppercase text-gray-400 hover:border-brand-blue hover:text-brand-blue transition-all">+ Add New</button>
-             </div>
+             <label v-for="amenity in amenitiesStore.amenities" :key="amenity.id" class="mr-4 inline-flex items-center gap-2">
+               <input v-model="form.amenityIds" type="checkbox" :value="amenity.id"> {{ amenity.name }}
+             </label>
           </section>
         </div>
 
@@ -100,6 +97,18 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'updated']);
 const eventsStore = useEventsStore();
+const amenitiesStore = useAmenitiesStore();
+const toast = useToast();
+const categories = ref([]);
+const { $fetchNoAuth } = useApi();
+async function loadCategories() {
+  try {
+    const response = await $fetchNoAuth('/categories');
+    categories.value = response.data;
+  } catch {
+    toast.error('Could not load category choices.');
+  }
+}
 const isLoading = ref(false);
 
 const form = ref({
@@ -110,11 +119,13 @@ const form = ref({
   startDate: '',
   endDate: '',
   price: 0,
-  amenities: []
+  amenityIds: []
 });
 
-watch(() => props.event, (newVal) => {
+watch(() => props.isOpen, (open) => {
+  const newVal = open && props.event;
   if (newVal) {
+    if (!categories.value.length) loadCategories();
     form.value = {
       title: newVal.title,
       description: newVal.description,
@@ -123,28 +134,27 @@ watch(() => props.event, (newVal) => {
       startDate: newVal.startDate ? newVal.startDate.substring(0, 16) : '',
       endDate: newVal.endDate ? newVal.endDate.substring(0, 16) : '',
       price: newVal.price,
-      amenities: [...(newVal.amenities || [])]
+      amenityIds: (newVal.amenities || []).map(link => link.amenityId)
     };
   }
 }, { immediate: true });
 
-const addAmenity = () => {
-  const val = prompt('Enter amenity name:');
-  if (val) form.value.amenities.push(val);
-};
-
-const removeAmenity = (idx) => {
-  form.value.amenities.splice(idx, 1);
-};
-
 const handleSubmit = async () => {
   isLoading.value = true;
   try {
-    await eventsStore.updateEvent(props.event.id, form.value);
+    const { startDate, endDate, price } = form.value;
+    if (!form.value.title.trim() || !form.value.description.trim()) throw new Error('Enter a title and description.');
+    if (Number(price) < 0) throw new Error('Price must be zero or greater.');
+    if (endDate && startDate && endDate < startDate) throw new Error('End date must follow the start date.');
+    await eventsStore.updateEvent(props.event.id, {
+      ...form.value, startDate: startDate ? startDate + ':00Z' : null,
+      endDate: endDate ? endDate + ':00Z' : null,
+      price: price || null, isPaid: Number(price) > 0,
+    });
     emit('updated');
     emit('close');
   } catch (err) {
-    console.error('Failed to update event:', err);
+    toast.error(err.data?.message || err.message || 'Could not save event.');
   } finally {
     isLoading.value = false;
   }
