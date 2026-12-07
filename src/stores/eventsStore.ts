@@ -6,6 +6,14 @@ import { formatDuration, parseDuration } from '../utils/durationFormatter';
 import { extractList } from '../utils/apiHelpers';
 import { useAuthStore } from './auth';
 
+interface EventsPage {
+  items: AppEvent[];
+  total: number;
+  totalPages: number;
+  page: number;
+  limit: number;
+}
+
 
 const normalizeEvent = (event: any, resolveMediaUrl: (path?: string | null) => string): AppEvent => ({
   ...event,
@@ -80,21 +88,31 @@ export const useEventsStore = defineStore('events', () => {
     return normalizedEvent;
   };
 
-  const fetchMyInteractions = async () => {
+  const fetchMyInteractions = async (eventList = events.value, signal?: AbortSignal) => {
     try {
       const [likedIds, bookmarkedIds] = await Promise.all([
-        $authFetch<string[]>('/likes'),
-        $authFetch<string[]>('/bookmarks'),
+        $authFetch<string[]>('/likes', { signal }),
+        $authFetch<string[]>('/bookmarks', { signal }),
       ]);
       const liked = new Set(Array.isArray(likedIds) ? likedIds : []);
       const bookmarked = new Set(Array.isArray(bookmarkedIds) ? bookmarkedIds : []);
-      for (const event of events.value) {
+      for (const event of eventList) {
         event.isLiked = liked.has(event.id);
         event.isBookmarked = bookmarked.has(event.id);
       }
     } catch (err) {
-      console.error('Failed to load saved event interactions:', err);
+      if (!signal?.aborted) console.error('Failed to load saved event interactions:', err);
     }
+  };
+
+  const fetchEventsPage = async (
+    query: { page: number; search?: string; categoryId?: string },
+    signal: AbortSignal,
+  ) => {
+    const response = await $fetchNoAuth<EventsPage>('/events/paginated', { query, signal });
+    const items = response.items.map((event) => normalizeEvent(event, resolveMediaUrl));
+    if (useAuthStore().token && items.length) await fetchMyInteractions(items, signal);
+    return { ...response, items };
   };
 
   const fetchTotalCount = async () => {
@@ -377,18 +395,23 @@ export const useEventsStore = defineStore('events', () => {
     return results;
   };
 
-  const toggleLike = async (id: string) => {
+  const toggleLike = async (target: string | AppEvent) => {
     if (!useAuthStore().token) {
       await navigateTo('/auth/login');
       return;
     }
-    const event = events.value.find(e => e.id === id);
+    const event = typeof target === 'string' ? events.value.find(e => e.id === target) : target;
     if (!event) return;
     const wasLiked = event.isLiked;
     event.isLiked = !wasLiked;
     event.likesCount = Math.max(0, event.likesCount + (event.isLiked ? 1 : -1));
     try {
-      await $authFetch(`/likes/${id}`, { method: 'POST' });
+      await $authFetch(`/likes/${event.id}`, { method: 'POST' });
+      const cachedEvent = events.value.find(e => e.id === event.id);
+      if (cachedEvent && cachedEvent !== event) {
+        cachedEvent.isLiked = event.isLiked;
+        cachedEvent.likesCount = event.likesCount;
+      }
     } catch (err) {
       event.isLiked = wasLiked;
       event.likesCount = Math.max(0, event.likesCount + (wasLiked ? 1 : -1));
@@ -396,17 +419,19 @@ export const useEventsStore = defineStore('events', () => {
     }
   };
 
-  const toggleBookmark = async (id: string) => {
+  const toggleBookmark = async (target: string | AppEvent) => {
     if (!useAuthStore().token) {
       await navigateTo('/auth/login');
       return;
     }
-    const event = events.value.find(e => e.id === id);
+    const event = typeof target === 'string' ? events.value.find(e => e.id === target) : target;
     if (!event) return;
     const wasBookmarked = event.isBookmarked;
     event.isBookmarked = !wasBookmarked;
     try {
-      await $authFetch(`/bookmarks/${id}`, { method: 'POST' });
+      await $authFetch(`/bookmarks/${event.id}`, { method: 'POST' });
+      const cachedEvent = events.value.find(e => e.id === event.id);
+      if (cachedEvent) cachedEvent.isBookmarked = event.isBookmarked;
     } catch (err) {
       event.isBookmarked = wasBookmarked;
       throw err;
@@ -475,6 +500,7 @@ export const useEventsStore = defineStore('events', () => {
     passedEvents,
     creationStatus,
     fetchEvents,
+    fetchEventsPage,
     fetchEventById,
     fetchMyInteractions,
     fetchTotalCount,
