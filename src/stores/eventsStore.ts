@@ -23,6 +23,7 @@ const normalizeEvent = (event: any, resolveMediaUrl: (path?: string | null) => s
       name: event.category.name,
     }
     : undefined,
+  durationMinutes: Number(event.duration) || 0,
   duration: formatDuration(event.duration),
   price: event.price !== null && event.price !== undefined ? parseFloat(event.price) : null,
   avgRating: event.avgRating ?? event.rating ?? 0,
@@ -58,6 +59,25 @@ export const useEventsStore = defineStore('events', () => {
     } finally {
       isLoading.value = false;
     }
+  };
+
+  const fetchEventById = async (id: string): Promise<AppEvent> => {
+    const response = await $fetchNoAuth<any>(`/events/${encodeURIComponent(id)}`);
+    const eventData = response?.data?.event ?? response?.data ?? response?.event ?? response;
+
+    if (!eventData?.id) {
+      throw new Error('The event response did not contain an event.');
+    }
+
+    const normalizedEvent = normalizeEvent(eventData, resolveMediaUrl);
+    const existingIndex = events.value.findIndex((event) => String(event.id) === String(id));
+    if (existingIndex === -1) {
+      events.value.unshift(normalizedEvent);
+    } else {
+      events.value[existingIndex] = normalizedEvent;
+    }
+
+    return normalizedEvent;
   };
 
   const fetchMyInteractions = async () => {
@@ -285,8 +305,10 @@ export const useEventsStore = defineStore('events', () => {
     try {
       await $authFetch(`/events/${id}`, { method: 'DELETE' });
       events.value = events.value.filter(e => e.id !== id);
+      return true;
     } catch (err: any) {
-      error.value = err.message || 'Failed to delete event';
+      error.value = err.data?.message || 'Failed to delete event';
+      return false;
     } finally {
       isLoading.value = false;
     }
@@ -453,6 +475,7 @@ export const useEventsStore = defineStore('events', () => {
     passedEvents,
     creationStatus,
     fetchEvents,
+    fetchEventById,
     fetchMyInteractions,
     fetchTotalCount,
     resolveCategoryId,
