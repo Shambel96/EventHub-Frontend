@@ -72,9 +72,9 @@ onMounted(async () => {
     loading.value = false
     return
   }
-const API_BASE_URL_HERE = import.meta.env.API_BASE_URL || 'http://localhost:3000'
+  const config = useRuntimeConfig()
   try {
-    const res = await $fetch<VerifyEmailResponse>(`${API_BASE_URL_HERE}/auth/verify-email?token=${token}&email=${email}`, {
+    const res = await $fetch<VerifyEmailResponse>(`${config.public.apiBaseURL}/auth/verify-email?token=${token}&email=${email}`, {
       method: 'GET'
     })
 
