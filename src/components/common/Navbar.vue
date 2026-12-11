@@ -162,7 +162,7 @@ const dashboardLink = computed(() => {
     return { path: '/owner', label: 'Owner Dashboard' };
   }
 
-  return null;
+  return { path: '/dashboard', label: 'My Dashboard' };
 });
 
 const profileLink = computed(() => {

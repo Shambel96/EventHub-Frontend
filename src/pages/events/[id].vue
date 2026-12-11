@@ -140,10 +140,7 @@
           <div class="text-center mb-8 pb-8 border-b border-gray-100">
             <span class="block text-gray-400 text-sm font-bold uppercase tracking-widest mb-2">Ticket Price</span>
             <div class="text-5xl font-extrabold text-brand-blue mb-6 drop-shadow-sm">{{ !event.isPaid ? 'Free' : (event.price ? `$${event.price}` : 'Paid') }}</div>
-            <button class="w-full bg-brand-yellow text-brand-blue font-extrabold text-lg py-4 rounded-xl shadow-lg hover:-translate-y-1 hover:shadow-xl transition-all uppercase tracking-wide">Secure Tickets</button>
-            <p class="text-xs text-gray-400 mt-4 flex justify-center items-center gap-1 font-medium">
-               <svg class="w-4 h-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg> Secure Vanta Checkout
-            </p>
+            <EventTicketAction :key="event.id" :event="event" />
           </div>
 
           <!-- Quick Details -->
@@ -191,6 +188,7 @@ import { useAmenitiesStore } from '../../stores/amenitiesStore';
 import { useAuthStore } from '../../stores/auth';
 import { useApi } from '../../composables/useApi';
 import type { Event, EventAmenity } from '../../types/event';
+import EventTicketAction from '../../components/common/EventTicketAction.vue';
 import { getEventCategoryLabel } from '../../utils/categoryFormatter';
 
 const route = useRoute();
@@ -216,9 +214,14 @@ const galleryImages = computed(() => {
 
 // Init store sync if navigated directly via URL
 onMounted(async () => {
-  if (eventsStore.events.length === 0) {
-    await eventsStore.fetchEvents();
+  if (!event.value) {
+    try {
+      await eventsStore.fetchEventById(eventId);
+    } catch (error) {
+      throw createError({ statusCode: (error as { statusCode?: number }).statusCode ?? 500, statusMessage: 'Could not load this event.' });
+    }
   }
+  if (authStore.token) await eventsStore.fetchMyInteractions();
   await amenitiesStore.fetchAmenities();
   await loadComments();
 });

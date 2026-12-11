@@ -139,7 +139,7 @@ async function handleSubmit() {
       return
     }
 
-    router.push('/')
+    router.push('/dashboard')
   } catch (err: any) {
     authError.value = err?.message ?? 'Something went wrong. Please try again.'
   } finally {
