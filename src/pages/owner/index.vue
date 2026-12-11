@@ -1,87 +1,96 @@
 <template>
-  <div class="space-y-12">
-    <!-- Header -->
-    <header class="flex justify-between items-end">
-      <div>
-        <h1 class="text-4xl font-black text-brand-blue mb-2 tracking-tight">Owner Dashboard</h1>
-        <p class="text-gray-400 font-bold uppercase tracking-widest text-xs">Welcome back, Owen. Here's a summary of your performance.</p>
-      </div>
-      <div class="flex items-center gap-3 px-4 py-2 bg-brand-yellow/10 text-brand-blue rounded-full text-[10px] font-black uppercase tracking-widest border border-brand-yellow/20">
-        <span class="w-1.5 h-1.5 bg-brand-yellow rounded-full"></span>
-        Personal Oversight
-      </div>
-    </header>
-
-    <!-- Stats Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-      <div class="p-8 bg-white border border-gray-100 rounded-3xl shadow-sm hover:shadow-xl transition-all duration-500 relative overflow-hidden group">
-        <div class="absolute -right-4 -top-4 w-32 h-32 bg-brand-blue/5 rounded-full group-hover:scale-150 transition-transform duration-700"></div>
-        <div class="relative z-10">
-          <div class="w-12 h-12 rounded-2xl bg-brand-blue/10 flex items-center justify-center text-brand-blue mb-6">
-            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-          </div>
-          <p class="text-xs font-black text-gray-400 uppercase tracking-[0.2em] mb-1">My Events</p>
-          <h3 class="text-5xl font-black text-brand-blue">12</h3>
+  <section aria-labelledby="owner-overview-title" class="space-y-6">
+    <div>
+      <header class="flex flex-wrap items-start justify-between gap-4 rounded-3xl bg-brand-blue bg-[radial-gradient(ellipse_at_top_right,#28749a,transparent_72%)] px-5 pb-14 pt-7 text-white sm:px-8 sm:pb-19 sm:pt-9">
+        <div class="min-w-0">
+          <h1 id="owner-overview-title" class="text-3xl font-semibold tracking-tight sm:text-4xl">Owner overview</h1>
+          <p v-if="auth.user?.name" class="mt-2 [overflow-wrap:anywhere] text-sm text-blue-100 sm:text-base">
+            Welcome back, {{ auth.user.name }}.
+          </p>
         </div>
-      </div>
+        <NuxtLink to="/events/create" class="rounded-xl bg-brand-yellow px-4 py-2.5 text-sm font-semibold text-brand-blue shadow-sm hover:bg-yellow-300">
+          Create event
+        </NuxtLink>
+      </header>
 
-      <div class="p-8 bg-white border border-gray-100 rounded-3xl shadow-sm hover:shadow-xl transition-all duration-500 relative overflow-hidden group">
-        <div class="absolute -right-4 -top-4 w-32 h-32 bg-purple-500/5 rounded-full group-hover:scale-150 transition-transform duration-700"></div>
-        <div class="relative z-10">
-          <div class="w-12 h-12 rounded-2xl bg-purple-500/10 flex items-center justify-center text-purple-600 mb-6">
-             <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
-          </div>
-          <p class="text-xs font-black text-gray-400 uppercase tracking-[0.2em] mb-1">Engaged Attendees</p>
-          <h3 class="text-5xl font-black text-brand-blue">854</h3>
+      <div class="relative -mt-7 px-3 sm:-mt-9 sm:px-6">
+        <div v-if="status === 'pending' || status === 'idle'" role="status" class="rounded-2xl border border-slate-200 bg-white px-5 py-5 text-sm text-slate-600 shadow-sm">
+          Loading your overview…
         </div>
-      </div>
-
-      <div class="p-8 bg-white border border-gray-100 rounded-3xl shadow-sm hover:shadow-xl transition-all duration-500 relative overflow-hidden group">
-        <div class="absolute -right-4 -top-4 w-32 h-32 bg-brand-yellow/5 rounded-full group-hover:scale-150 transition-transform duration-700"></div>
-        <div class="relative z-10">
-          <div class="w-12 h-12 rounded-2xl bg-brand-yellow/10 flex items-center justify-center text-brand-blue mb-6">
-             <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>
-          </div>
-          <p class="text-xs font-black text-gray-400 uppercase tracking-[0.2em] mb-1">Est. Revenue</p>
-          <h3 class="text-5xl font-black text-brand-blue">$4.2k</h3>
+        <div v-else-if="error" role="alert" class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-800">
+          <p>Could not load your events.</p>
+          <button type="button" class="rounded-lg border border-red-300 px-3 py-2 font-semibold hover:bg-red-100" @click="refresh()">Try again</button>
         </div>
+        <dl v-else class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+          <div v-for="metric in metrics" :key="metric.label"
+            class="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm first:col-span-2 sm:p-5 sm:first:col-span-1"
+          >
+            <dt class="flex items-center gap-2 text-sm font-medium text-slate-600">
+              <span aria-hidden="true" class="size-2 shrink-0 rounded-full" :class="metric.marker"></span>
+              {{ metric.label }}
+            </dt>
+            <dd class="mt-2 text-3xl font-semibold tracking-tight text-brand-blue tabular-nums sm:text-4xl">{{ numberFormat.format(metric.value) }}</dd>
+          </div>
+        </dl>
       </div>
     </div>
 
-    <!-- Recent Activity Snapshot -->
-    <div class="bg-white border border-gray-100 rounded-3xl p-10 shadow-sm">
-      <div class="flex justify-between items-center mb-10 border-b border-gray-50 pb-6">
-        <div>
-          <h2 class="text-2xl font-black text-brand-blue tracking-tight">Active Registrations</h2>
-          <p class="text-xs font-bold text-gray-400 uppercase tracking-widest mt-1">Real-time engagement across your events</p>
-        </div>
-        <NuxtLink to="/owner/events" class="px-6 py-2.5 text-[10px] font-black uppercase tracking-widest text-brand-blue border border-brand-blue/10 rounded-xl hover:bg-brand-blue hover:text-white transition-all">Manage All Events</NuxtLink>
-      </div>
-
-      <div class="space-y-4">
-        <div v-for="i in 3" :key="i" class="flex items-center gap-6 p-5 bg-gray-50/50 rounded-2xl border border-transparent hover:border-gray-100 hover:shadow-lg hover:shadow-brand-blue/5 transition-all group">
-          <div class="w-14 h-14 bg-brand-blue text-white rounded-2xl flex items-center justify-center font-black text-sm shadow-xl shadow-brand-blue/10">EV</div>
-          <div class="flex-1">
-             <div class="flex items-center gap-2 mb-1">
-               <p class="text-sm font-extrabold text-brand-blue">Summer Tech Workshop {{ i }}</p>
-               <span class="px-2 py-0.5 bg-green-50 text-green-600 text-[8px] font-black uppercase tracking-widest rounded-md border border-green-100">Ongoing</span>
-             </div>
-             <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Main Hall, Convention Center</p>
-          </div>
-          <div class="text-right">
-             <p class="text-xs font-black text-brand-blue uppercase tracking-widest">42 / 100</p>
-             <div class="w-24 h-1 bg-gray-100 rounded-full mt-2 overflow-hidden shadow-inner">
-               <div class="h-full bg-brand-blue transition-all duration-1000" :style="{ width: '42%' }"></div>
-             </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
+    <section v-if="status === 'success'" aria-labelledby="owner-recent-events" class="min-w-0 rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <header class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6">
+        <h2 id="owner-recent-events" class="text-lg font-semibold tracking-tight text-brand-blue">Recently created events</h2>
+        <NuxtLink to="/owner/events" class="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-blue hover:underline">
+          Manage events <span aria-hidden="true">→</span>
+        </NuxtLink>
+      </header>
+      <ul v-if="recentEvents.length" class="divide-y divide-slate-100 border-t border-slate-100">
+        <li v-for="{ event, eventStatus } in recentEvents" :key="event.id">
+          <NuxtLink :to="'/events/' + event.id" class="flex flex-wrap items-center gap-3 px-5 py-4 motion-safe:transition-colors hover:bg-slate-50 sm:flex-nowrap sm:px-6">
+            <span class="grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-blue-50 text-sm font-semibold text-brand-blue">
+              <img v-if="event.featuredImage && !failedImages.has(event.featuredImage)" :src="event.featuredImage" alt="" width="40" height="40"
+                loading="lazy" class="size-full object-cover" @error="failedImages.add(event.featuredImage)"
+              >
+              <span v-else aria-hidden="true">{{ event.title.charAt(0).toUpperCase() }}</span>
+            </span>
+            <span class="min-w-[8rem] flex-1">
+              <span class="block [overflow-wrap:anywhere] text-sm font-semibold text-slate-900">{{ event.title }}</span>
+              <span class="mt-0.5 block text-sm text-slate-600">{{ formatEventStart(event.startDate) }}</span>
+            </span>
+            <span class="ml-auto shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold" :class="eventStatuses[eventStatus].badge">{{ eventStatuses[eventStatus].label }}</span>
+          </NuxtLink>
+        </li>
+      </ul>
+      <p v-else class="border-t border-slate-100 px-5 py-6 text-sm text-slate-600 sm:px-6">You haven’t created any events yet.</p>
+    </section>
+  </section>
 </template>
 
-<script setup>
-definePageMeta({
-  layout: 'owner'
-});
+<script setup lang="ts">
+import { eventStatuses, formatEventStart, getEventStatus } from '../../utils/eventSchedule'
+
+definePageMeta({ layout: 'owner', middleware: 'owner' })
+useHead({ title: 'Overview | EventHub Owner' })
+
+const auth = useAuthStore()
+const eventsStore = useEventsStore()
+const { data, error, status, refresh } = useAsyncData(
+  'owner-overview-events',
+  (_, { signal }) => eventsStore.fetchMyEvents(signal),
+  { lazy: true },
+)
+
+const failedImages = reactive(new Set<string>())
+const numberFormat = new Intl.NumberFormat()
+
+const events = computed(() => {
+  const now = Date.now()
+  return (data.value ?? []).map(event => ({ event, eventStatus: getEventStatus(event, now) }))
+})
+
+const metrics = computed(() => [
+  { label: 'My events', value: events.value.length, marker: 'bg-brand-blue' },
+  { label: 'Upcoming', value: events.value.filter(row => row.eventStatus === 'planned').length, marker: 'bg-blue-600' },
+  { label: 'Ongoing', value: events.value.filter(row => row.eventStatus === 'ongoing').length, marker: 'bg-emerald-600' },
+])
+
+const recentEvents = computed(() => events.value.slice(0, 4))
 </script>

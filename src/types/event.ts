@@ -68,3 +68,11 @@ export interface Event {
   commentsCount: number;
   isBookmarked: boolean;
 }
+
+export type EventUpdate = Partial<Pick<Event, 'title' | 'description' | 'categoryId' | 'isPaid' | 'price'>> & {
+  location?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  duration?: number;
+  amenityIds?: string[];
+};

@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
-import type { Event as AppEvent } from '../types/event';
+import type { Event as AppEvent, EventUpdate } from '../types/event';
 import { useApi } from '../composables/useApi';
 import { formatDuration, parseDuration } from '../utils/durationFormatter';
 import { extractList } from '../utils/apiHelpers';
@@ -113,6 +113,11 @@ export const useEventsStore = defineStore('events', () => {
     const items = response.items.map((event) => normalizeEvent(event, resolveMediaUrl));
     if (useAuthStore().token && items.length) await fetchMyInteractions(items, signal);
     return { ...response, items };
+  };
+
+  const fetchMyEvents = async (signal: AbortSignal) => {
+    const response = await $authFetch<AppEvent[]>('/events/mine', { signal });
+    return response.map((event) => normalizeEvent(event, resolveMediaUrl));
   };
 
   const fetchTotalCount = async () => {
@@ -293,23 +298,24 @@ export const useEventsStore = defineStore('events', () => {
     }
   };
 
-  const updateEvent = async (id: string, payload: Partial<AppEvent>) => {
+  const updateEvent = async (id: string, payload: EventUpdate) => {
     isLoading.value = true;
     try {
-      const apiPayload = {
-        ...payload,
-        duration: payload.duration ? parseDuration(payload.duration as string) : undefined,
-      };
-
-      const updated = await $authFetch<AppEvent>(`/events/${id}`, {
+      const updated = await $authFetch<AppEvent>(`/events/${encodeURIComponent(id)}`, {
         method: 'PATCH',
-        body: apiPayload
+        body: payload
       });
 
+      const normalized = normalizeEvent(updated, resolveMediaUrl);
       const index = events.value.findIndex(e => e.id === id);
       if (index !== -1) {
-        events.value[index] = normalizeEvent(updated, resolveMediaUrl);
+        events.value[index] = {
+          ...normalized,
+          isLiked: events.value[index].isLiked,
+          isBookmarked: events.value[index].isBookmarked,
+        };
       }
+      return normalized;
     } catch (err: any) {
       error.value = err.message || 'Failed to update event';
       throw err;
@@ -501,6 +507,7 @@ export const useEventsStore = defineStore('events', () => {
     creationStatus,
     fetchEvents,
     fetchEventsPage,
+    fetchMyEvents,
     fetchEventById,
     fetchMyInteractions,
     fetchTotalCount,

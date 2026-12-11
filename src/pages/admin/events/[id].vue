@@ -195,7 +195,7 @@ import { computed, ref, onMounted } from 'vue';
 import { useEventsStore } from '../../../stores/eventsStore';
 import { useAmenitiesStore } from '../../../stores/amenitiesStore';
 import ConfirmationModal from '../../../components/common/ConfirmationModal.vue';
-import EditEventModal from '../../../components/admin/EditEventModal.vue';
+import EditEventModal from '../../../components/common/EditEventModal.vue';
 
 definePageMeta({
   layout: 'admin', middleware: 'admin'
