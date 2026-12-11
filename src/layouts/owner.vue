@@ -16,34 +16,29 @@
       class="hidden lg:flex w-80 h-screen bg-white border-l border-gray-100 flex-col fixed right-0 top-0 z-50 shadow-2xl shadow-brand-blue/5"
     >
       <!-- Profile Header -->
-      <div
-        class="p-10 border-b border-gray-50 flex flex-col items-center text-center group"
-      >
-        <NuxtLink to="/owner/profile" class="relative">
-          <div
-            class="w-24 h-24 rounded-3xl overflow-hidden mb-4 ring-4 ring-brand-yellow/10 group-hover:ring-brand-yellow/30 transition-all duration-500 shadow-xl"
+      <ClientOnly>
+        <div v-if="authStore.user" class="flex flex-col items-center border-b border-gray-50 p-10 text-center">
+          <NuxtLink to="/owner/profile" aria-label="My profile"
+            class="mb-4 grid size-24 place-items-center overflow-hidden rounded-3xl bg-brand-yellow text-2xl font-semibold shadow-xl ring-4 ring-brand-yellow/10 motion-safe:transition-shadow hover:ring-brand-yellow/30"
           >
             <img
-              :src="displayAvatar"
-              alt="Owner"
-              class="w-full h-full object-cover"
+              v-if="authStore.user.avatar && failedAvatar !== authStore.user.avatar"
+              :key="authStore.user.avatar"
+              :src="authStore.user.avatar"
+              alt=""
+              class="size-full object-cover"
+              @error="failedAvatar = authStore.user?.avatar || ''"
             />
-          </div>
-          <div
-            class="absolute -bottom-1 -right-1 w-6 h-6 bg-brand-yellow border-4 border-white rounded-full flex items-center justify-center"
-          >
-            <div class="w-1.5 h-1.5 bg-brand-blue rounded-full"></div>
-          </div>
-        </NuxtLink>
-        <h3 class="text-xl font-black text-brand-blue leading-tight mb-1">
-          {{ displayName }}
-        </h3>
-        <p
-          class="text-[10px] font-black text-gray-400 uppercase tracking-widest bg-gray-50 px-3 py-1 rounded-full"
-        >
-          {{ displayRoleLabel }}
-        </p>
-      </div>
+            <span v-else aria-hidden="true">{{ getProfileInitials(authStore.user.name) }}</span>
+          </NuxtLink>
+          <h3 class="mb-1 max-w-full [overflow-wrap:anywhere] text-xl font-black leading-tight text-brand-blue">
+            {{ authStore.user.name }}
+          </h3>
+          <p class="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-brand-blue">
+            {{ profileRoleLabels[authStore.user.role] }}
+          </p>
+        </div>
+      </ClientOnly>
 
       <!-- Navigation -->
       <nav class="flex-1 p-8 space-y-2">
@@ -104,22 +99,12 @@
 </template>
 
 <script setup>
-import { computed } from "vue";
+import { ref } from "vue";
 import { useAuthStore } from "../stores/auth";
+import { getProfileInitials, profileRoleLabels } from "../utils/userProfile";
 
 const authStore = useAuthStore();
-
-const displayName = computed(() => authStore.user?.name || "Owner User");
-const displayAvatar = computed(
-  () =>
-    authStore.user?.avatar ||
-    `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName.value)}&background=113672&color=ffffff&size=256`,
-);
-const displayRoleLabel = computed(() => {
-  if (authStore.user?.role === "OWNER") return "Event Professional";
-  if (authStore.user?.role === "ADMIN") return "Administrator";
-  return "Member";
-});
+const failedAvatar = ref("");
 
 const navItems = [
   {

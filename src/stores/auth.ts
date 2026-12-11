@@ -8,7 +8,7 @@ interface User {
   email: string
   role: 'USER' | 'ADMIN' | 'OWNER'
   avatar?: string
-  avatarUrl?: string
+  avatarUrl?: string | null
   profileImage?: string
   bio?: string
   location?: string
