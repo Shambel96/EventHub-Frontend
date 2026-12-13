@@ -84,17 +84,17 @@ EventHub's frontend is organized around the workflows of an event management pla
 
 ## 🛠️ Technology Stack
 
-| Technology | Purpose |
-|---|---|
-| [Nuxt 4](https://nuxt.com/) | Frontend framework and application tooling |
-| [Vue.js 3](https://vuejs.org/) | Reactive UI and component development |
-| [TypeScript](https://www.typescriptlang.org/) | Type-safe application development |
-| [Tailwind CSS](https://tailwindcss.com/) | Utility-first CSS styling |
-| [Pinia](https://pinia.vuejs.org/) | State management |
-| [Node.js](https://nodejs.org/) | JavaScript runtime |
-| [npm](https://www.npmjs.com/) | Dependency management |
-| [Git](https://git-scm.com/) | Version control |
-| [GitHub](https://github.com/) | Source code hosting and collaboration |
+| Technology                                    | Purpose                                    |
+| --------------------------------------------- | ------------------------------------------ |
+| [Nuxt 4](https://nuxt.com/)                   | Frontend framework and application tooling |
+| [Vue.js 3](https://vuejs.org/)                | Reactive UI and component development      |
+| [TypeScript](https://www.typescriptlang.org/) | Type-safe application development          |
+| [Tailwind CSS](https://tailwindcss.com/)      | Utility-first CSS styling                  |
+| [Pinia](https://pinia.vuejs.org/)             | State management                           |
+| [Node.js](https://nodejs.org/)                | JavaScript runtime                         |
+| [npm](https://www.npmjs.com/)                 | Dependency management                      |
+| [Git](https://git-scm.com/)                   | Version control                            |
+| [GitHub](https://github.com/)                 | Source code hosting and collaboration      |
 
 ---
 
@@ -140,18 +140,21 @@ EventHub follows a component-oriented frontend architecture.
 ### Architecture Responsibilities
 
 **Frontend**
+
 - Renders pages and UI components.
 - Manages client-side state.
 - Handles user interactions.
 - Communicates with backend services.
 
 **Backend**
+
 - Processes API requests.
 - Implements server-side application logic.
 - Handles authentication and authorization.
 - Manages persistent application data.
 
 **Database**
+
 - Stores application data and relationships.
 - Supports event and user-related operations.
 
@@ -161,10 +164,10 @@ EventHub follows a component-oriented frontend architecture.
 
 EventHub consists of separate frontend and backend applications.
 
-| Component | Technology | Repository |
-|---|---|---|
-| 🎨 Frontend | Nuxt 4, Vue 3, TypeScript | [EventHub-Frontend](https://github.com/Shambel96/EventHub-Frontend) |
-| ⚙️ Backend | NestJS, TypeScript, Prisma | [EventHub-Backend](https://github.com/Shambel96/EventHub-Backend) |
+| Component   | Technology                 | Repository                                                          |
+| ----------- | -------------------------- | ------------------------------------------------------------------- |
+| 🎨 Frontend | Nuxt 4, Vue 3, TypeScript  | [EventHub-Frontend](https://github.com/Shambel96/EventHub-Frontend) |
+| ⚙️ Backend  | NestJS, TypeScript, Prisma | [EventHub-Backend](https://github.com/Shambel96/EventHub-Backend)   |
 
 ### How They Work Together
 
@@ -256,12 +259,12 @@ npm run preview
 
 The following are the standard scripts expected for the development workflow. Verify them against the project's `package.json`.
 
-| Command | Purpose |
-|---|---|
-| `npm run dev` | Start the development server |
-| `npm run build` | Build the application |
+| Command            | Purpose                                                     |
+| ------------------ | ----------------------------------------------------------- |
+| `npm run dev`      | Start the development server                                |
+| `npm run build`    | Build the application                                       |
 | `npm run generate` | Generate a static version of the application, if configured |
-| `npm run preview` | Preview the production build |
+| `npm run preview`  | Preview the production build                                |
 
 ---
 
@@ -291,6 +294,7 @@ git add .
 git commit -m "feat: improve event discovery"
 ```
 
+fg
 Push your branch:
 
 ```bash
