@@ -294,7 +294,6 @@ git add .
 git commit -m "feat: improve event discovery"
 ```
 
-fg
 Push your branch:
 
 ```bash
