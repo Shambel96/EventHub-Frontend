@@ -2,6 +2,11 @@
   <div
     class="min-h-screen bg-[#f8fafc] font-sans text-brand-blue selection:bg-brand-yellow/30 relative"
   >
+    <header class="flex flex-wrap items-center justify-between gap-3 bg-brand-blue px-6 py-3 text-white lg:hidden">
+      <NuxtLink to="/owner" class="text-sm font-semibold">Owner dashboard</NuxtLink>
+      <SignOutButton dark />
+    </header>
+
     <!-- Main Content Area -->
     <main
       class="flex-1 lg:mr-80 min-h-screen p-6 lg:p-12 overflow-y-auto transition-all duration-300"
@@ -13,7 +18,7 @@
 
     <!-- Right Sidebar (Owner Navigation) -->
     <aside
-      class="hidden lg:flex w-80 h-screen bg-white border-l border-gray-100 flex-col fixed right-0 top-0 z-50 shadow-2xl shadow-brand-blue/5"
+      class="hidden lg:flex w-80 h-screen overflow-y-auto bg-white border-l border-gray-100 flex-col fixed right-0 top-0 z-50 shadow-2xl shadow-brand-blue/5"
     >
       <!-- Profile Header -->
       <ClientOnly>
@@ -68,7 +73,7 @@
       </nav>
 
       <!-- Bottom Actions -->
-      <div class="p-8 space-y-4">
+      <div class="shrink-0 p-8 space-y-4">
         <NuxtLink
           to="/events/create"
           class="flex items-center justify-center gap-2 w-full py-4 bg-brand-yellow text-brand-blue rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-brand-yellow/10 hover:-translate-y-1 active:translate-y-0 transition-all"
@@ -88,11 +93,7 @@
           </svg>
           Host New Event
         </NuxtLink>
-        <button
-          class="w-full py-4 text-[10px] font-black uppercase tracking-widest text-gray-400 hover:text-red-500 transition-colors"
-        >
-          Sign Out
-        </button>
+        <SignOutButton class="w-full border border-slate-300 py-3 focus-visible:outline-brand-blue" />
       </div>
     </aside>
   </div>
@@ -100,6 +101,7 @@
 
 <script setup>
 import { ref } from "vue";
+import SignOutButton from "../components/common/SignOutButton.vue";
 import { useAuthStore } from "../stores/auth";
 import { getProfileInitials, profileRoleLabels } from "../utils/userProfile";
 
