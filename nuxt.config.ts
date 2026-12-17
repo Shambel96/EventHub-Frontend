@@ -10,6 +10,7 @@ export default defineNuxtConfig({
     },
   },
   routeRules: {
+    '/terms-policy': { redirect: { to: '/privacy-policy', statusCode: 301 } },
     '/admin': { ssr: false },
     '/admin/**': { ssr: false },
     '/owner': { ssr: false },
@@ -21,6 +22,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       apiBaseURL: process.env.NUXT_PUBLIC_API_BASE_URL || 'http://localhost:5000',
+      supportEmail: '',
     }
   }
 });
