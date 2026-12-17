@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { useApi } from '../composables/useApi';
+import { getApiErrorMessage } from '../utils/apiHelpers';
 
 export interface PlatformStats {
   totalUsers: number;
@@ -42,8 +43,8 @@ export const useStatsStore = defineStore('stats', () => {
         growthRate: data.growthRate ?? data.dailyGrowth ?? 0,
         lastUpdated: new Date().toISOString()
       };
-    } catch (err: any) {
-      error.value = err.data?.message || err.message || 'Failed to fetch platform stats';
+    } catch (err) {
+      error.value = getApiErrorMessage(err, 'Unable to load platform stats. Please try again.');
       console.error('Stats Fetch Error:', err);
     } finally {
       isLoading.value = false;

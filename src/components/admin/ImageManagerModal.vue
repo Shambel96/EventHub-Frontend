@@ -67,6 +67,7 @@
 
 <script setup>
 import { useEventsStore } from '../../stores/eventsStore';
+import { getApiErrorMessage } from '../../utils/apiHelpers';
 
 const props = defineProps({
   isOpen: Boolean,
@@ -89,7 +90,7 @@ async function changeImage(method, suffix = '', body) {
     await $authFetch(`/events/${id}/images${suffix ? '/' + suffix : ''}`, { method, body });
     await eventsStore.fetchEventById(id);
   } catch (err) {
-    toast.error(err.data?.message || 'Could not update the gallery.');
+    toast.error(getApiErrorMessage(err, 'Could not update the gallery. Please try again.'));
   } finally {
     busy.value = false;
   }

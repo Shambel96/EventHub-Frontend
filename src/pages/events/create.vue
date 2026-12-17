@@ -200,6 +200,7 @@ import { useEventsStore } from '../../stores/eventsStore';
 import { useAuthStore } from '../../stores/auth';
 import { useAmenitiesStore } from '../../stores/amenitiesStore';
 import { useToast } from '../../composables/useToast';
+import { getApiErrorMessage } from '../../utils/apiHelpers';
 
 definePageMeta({
   middleware: 'auth',
@@ -451,13 +452,13 @@ const submitEvent = async () => {
     const statusCode = e?.statusCode || e?.status;
 
     if (statusCode === 401) {
-      toast.error('Unauthorized: Your session may have expired.');
+      toast.error('Please sign in again to create your event.');
       router.push({ path: '/auth/login', query: { redirect: '/events/create' } });
       return;
     }
 
-    submitError.value = e?.data?.message || e?.message || 'Failed to create event.';
-    toast.error(submitError.value as string);
+    submitError.value = getApiErrorMessage(e, 'Unable to create your event. Please try again.');
+    toast.error(submitError.value);
   } finally {
     isSubmitting.value = false;
   }

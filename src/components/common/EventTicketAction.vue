@@ -21,6 +21,7 @@
 import type { Event } from '../../types/event'
 import type { EventTicket } from '../../types/ticket'
 import { getEventStatus } from '../../utils/eventSchedule'
+import { getApiErrorMessage } from '../../utils/apiHelpers'
 
 const props = defineProps<{ event: Event }>()
 const auth = useAuthStore()
@@ -47,8 +48,7 @@ async function reserve() {
     const ticket = await $authFetch<EventTicket>(endpoint.value, { method: 'POST' })
     if (token === auth.token) data.value = { ticket }
   } catch (failure) {
-    const message = (failure as { data?: { message?: unknown } }).data?.message
-    reserveError.value = typeof message === 'string' ? message : 'Could not reserve a ticket. Try again.'
+    reserveError.value = getApiErrorMessage(failure, 'Could not reserve a ticket. Please try again.')
   } finally {
     saving.value = false
   }

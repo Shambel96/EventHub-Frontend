@@ -17,3 +17,25 @@ export const extractList = (response: any): any[] => {
   
   return [];
 };
+
+export function getApiErrorMessage(error: unknown, fallback: string): string {
+  if (!error || typeof error !== 'object') return fallback;
+
+  const failure = error as {
+    response?: { status?: number };
+    statusCode?: number;
+    status?: number;
+    data?: { message?: unknown };
+  };
+  const status = failure.response?.status ?? failure.statusCode ?? failure.status;
+  if (typeof status !== 'number' || status < 400 || status >= 500) return fallback;
+
+  const message = failure.data?.message;
+  const messages = Array.isArray(message) ? message : [message];
+  const readableMessages = messages
+    .filter((item): item is string => typeof item === 'string')
+    .map(item => item.trim())
+    .filter(item => item && !/\[[A-Z]+\]\s+["']/i.test(item));
+
+  return readableMessages.join(' ') || fallback;
+}

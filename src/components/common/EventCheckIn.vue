@@ -18,6 +18,7 @@
 </template>
 
 <script setup lang="ts">
+import { getApiErrorMessage } from '../../utils/apiHelpers'
 const props = defineProps<{ eventId: string }>()
 const { $authFetch } = useApi()
 const inputId = useId()
@@ -41,8 +42,7 @@ async function checkIn() {
       : ticket.user.name + ' is checked in.'
     code.value = ''
   } catch (failure) {
-    const message = (failure as { data?: { message?: unknown } }).data?.message
-    errorMessage.value = typeof message === 'string' ? message : 'Could not check in this ticket. Verify the code and try again.'
+    errorMessage.value = getApiErrorMessage(failure, 'Could not check in this ticket. Verify the code and try again.')
   } finally {
     saving.value = false
   }

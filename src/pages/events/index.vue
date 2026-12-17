@@ -58,7 +58,7 @@
     <!-- Error State -->
     <div v-else-if="eventsError" class="bg-red-50 text-red-600 p-4 rounded-lg flex items-center">
       <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-      {{ eventsError.data?.message || 'Unable to load events. Please try again.' }}
+      {{ getApiErrorMessage(eventsError, 'Unable to load events. Please try again.') }}
     </div>
     
     <!-- Empty State -->
@@ -122,6 +122,7 @@ import { useRoute } from 'vue-router';
 import { useEventsStore } from '../../stores/eventsStore';
 import EventCard from '../../components/EventCard.vue';
 import { useApi } from '../../composables/useApi';
+import { getApiErrorMessage } from '../../utils/apiHelpers';
 
 const route = useRoute();
 const eventsStore = useEventsStore();

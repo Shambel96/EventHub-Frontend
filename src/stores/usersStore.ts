@@ -2,7 +2,7 @@ import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { useApi } from '../composables/useApi';
 import type { User } from '../types/user';
-import { extractList } from '../utils/apiHelpers';
+import { extractList, getApiErrorMessage } from '../utils/apiHelpers';
 
 
 export const useUsersStore = defineStore('users', () => {
@@ -33,8 +33,8 @@ export const useUsersStore = defineStore('users', () => {
         response?.count ??
         response?.total ??
         usersList.length;
-    } catch (err: any) {
-      error.value = err.data?.message || err.message || 'Failed to fetch users';
+    } catch (err) {
+      error.value = getApiErrorMessage(err, 'Unable to load users. Please try again.');
       console.error('Fetch Users Error:', err);
     } finally {
       isLoading.value = false;
@@ -71,8 +71,8 @@ export const useUsersStore = defineStore('users', () => {
         Object.assign(user, updates);
       }
       return true;
-    } catch (err: any) {
-      error.value = err.data?.message || 'Failed to update user';
+    } catch (err) {
+      error.value = getApiErrorMessage(err, 'Could not update this user. Please try again.');
       return false;
     } finally {
       isLoading.value = false;

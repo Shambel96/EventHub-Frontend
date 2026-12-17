@@ -100,6 +100,7 @@
 
 <script setup lang="ts">
 import { getProfileInitials, profileRoleLabels } from '../../utils/userProfile'
+import { getApiErrorMessage } from '../../utils/apiHelpers'
 
 const auth = useAuthStore()
 const roleLabel = computed(() => auth.user ? profileRoleLabels[auth.user.role] : '')
@@ -174,8 +175,7 @@ async function save() {
     Object.assign(form, savedProfile.value)
     successMessage.value = 'Profile saved.'
   } catch (error) {
-    const message = (error as { data?: { message?: string | string[] } }).data?.message
-    errorMessage.value = (Array.isArray(message) ? message.join(' ') : message) || 'Could not save your profile.'
+    errorMessage.value = getApiErrorMessage(error, 'Could not save your profile. Please try again.')
   } finally {
     saving.value = false
   }

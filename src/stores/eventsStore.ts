@@ -3,7 +3,7 @@ import { ref, computed } from 'vue';
 import type { Event as AppEvent, EventUpdate } from '../types/event';
 import { useApi } from '../composables/useApi';
 import { formatDuration, parseDuration } from '../utils/durationFormatter';
-import { extractList } from '../utils/apiHelpers';
+import { extractList, getApiErrorMessage } from '../utils/apiHelpers';
 import { useAuthStore } from './auth';
 
 interface EventsPage {
@@ -61,8 +61,8 @@ export const useEventsStore = defineStore('events', () => {
       events.value = eventsList.map((e: any) => normalizeEvent(e, resolveMediaUrl));
       const authStore = useAuthStore();
       if (authStore.token) await fetchMyInteractions();
-    } catch (err: any) {
-      error.value = err.data?.message || err.message || 'Failed to fetch events';
+    } catch (err) {
+      error.value = getApiErrorMessage(err, 'Unable to load events. Please try again.');
       console.error('Fetch Events Error:', err);
     } finally {
       isLoading.value = false;
@@ -289,9 +289,9 @@ export const useEventsStore = defineStore('events', () => {
       const normalizedEvent = normalizeEvent(newEvent, resolveMediaUrl);
       events.value.unshift(normalizedEvent);
       return newEvent;
-    } catch (err: any) {
+    } catch (err) {
       creationStatus.value = 'idle';
-      error.value = err.data?.message || err.message || 'Failed to add event';
+      error.value = getApiErrorMessage(err, 'Unable to create your event. Please try again.');
       throw err;
     } finally {
       isLoading.value = false;
@@ -316,8 +316,8 @@ export const useEventsStore = defineStore('events', () => {
         };
       }
       return normalized;
-    } catch (err: any) {
-      error.value = err.message || 'Failed to update event';
+    } catch (err) {
+      error.value = getApiErrorMessage(err, 'Could not save this event. Please try again.');
       throw err;
     } finally {
       isLoading.value = false;
@@ -330,8 +330,8 @@ export const useEventsStore = defineStore('events', () => {
       await $authFetch(`/events/${id}`, { method: 'DELETE' });
       events.value = events.value.filter(e => e.id !== id);
       return true;
-    } catch (err: any) {
-      error.value = err.data?.message || 'Failed to delete event';
+    } catch (err) {
+      error.value = getApiErrorMessage(err, 'Could not delete this event. Please try again.');
       return false;
     } finally {
       isLoading.value = false;

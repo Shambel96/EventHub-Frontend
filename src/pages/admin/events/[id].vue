@@ -196,6 +196,7 @@ import { useEventsStore } from '../../../stores/eventsStore';
 import { useAmenitiesStore } from '../../../stores/amenitiesStore';
 import ConfirmationModal from '../../../components/common/ConfirmationModal.vue';
 import EditEventModal from '../../../components/common/EditEventModal.vue';
+import { getApiErrorMessage } from '../../../utils/apiHelpers';
 
 definePageMeta({
   layout: 'admin', middleware: 'admin'
@@ -221,7 +222,9 @@ const { data: event, pending: isLoading, error: requestError, refresh } = await 
 );
 
 const loadError = computed(() =>
-  requestError.value?.data?.message || requestError.value?.message || 'Could not load this event.',
+  routeId.value
+    ? getApiErrorMessage(requestError.value, 'Could not load this event. Please try again.')
+    : 'No event ID was provided.',
 );
 
 const showDeleteModal = ref(false);

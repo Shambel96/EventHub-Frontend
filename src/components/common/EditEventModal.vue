@@ -68,7 +68,7 @@
 
 <script setup lang="ts">
 import type { Event, EventCategory, EventUpdate } from '../../types/event'
-import { extractList } from '../../utils/apiHelpers'
+import { extractList, getApiErrorMessage } from '../../utils/apiHelpers'
 
 const props = defineProps<{ isOpen: boolean; event: Event | null }>()
 const emit = defineEmits<{ close: []; updated: [event: Event] }>()
@@ -187,8 +187,7 @@ async function save() {
     emit('updated', updatedEvent)
     emit('close')
   } catch (error) {
-    const message = (error as { data?: { message?: string | string[] } }).data?.message
-    saveError.value = (Array.isArray(message) ? message.join(' ') : message) || 'Could not save this event. Please try again.'
+    saveError.value = getApiErrorMessage(error, 'Could not save this event. Please try again.')
   } finally {
     saving.value = false
   }
