@@ -68,6 +68,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
+import { getApiErrorMessage } from '../../utils/apiHelpers';
 
 const config = useRuntimeConfig();
 const route = useRoute();
@@ -116,8 +117,7 @@ const handleSubmit = async () => {
     confirmPassword.value = '';
 
   } catch (error) {
-    const msg = error.data?.message;
-    errorMessage.value = Array.isArray(msg) ? msg[0] : (msg || 'Failed to reset password. The link might be expired.');
+    errorMessage.value = getApiErrorMessage(error, 'Unable to reset your password. Please try again.');
   } finally {
     loading.value = false;
   }

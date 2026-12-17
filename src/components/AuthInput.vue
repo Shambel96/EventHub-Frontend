@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-1.5">
-    <label :for="inputId" class="text-xs font-medium text-white/60 uppercase tracking-widest">
+    <label :for="inputId" class="text-xs font-medium text-white/80 uppercase tracking-widest">
       {{ label }}
     </label>
 
@@ -8,7 +8,7 @@
       <!-- Icon -->
       <span
         v-if="$slots.icon"
-        class="absolute left-3.5 flex items-center pointer-events-none text-white/40"
+        class="absolute left-3.5 flex items-center pointer-events-none text-white/70"
       >
         <slot name="icon" />
       </span>
@@ -22,12 +22,12 @@
         :placeholder="placeholder"
         :class="[
           'w-full h-12 rounded-xl text-sm text-white outline-none transition-all duration-200',
-          'bg-white/10 border placeholder:text-white/25',
-          'focus:bg-white/15 focus:border-white/40 focus:ring-2 focus:ring-white/10',
+          'bg-white/10 border placeholder:text-white/70',
+          'focus:bg-white/15 focus:ring-2',
           'disabled:opacity-40 disabled:cursor-not-allowed',
           $slots.icon ? 'pl-10 pr-4' : 'px-4',
           type === 'password' ? '!pr-11' : '',
-          error ? 'border-red-400/60 focus:border-red-400/80 focus:ring-red-400/10' : 'border-white/15',
+          error ? 'border-red-400/60 focus:border-red-400/80 focus:ring-red-400/10' : 'border-white/15 focus:border-brand-yellow focus:ring-brand-yellow/25',
         ]"
         @input="$emit('update:modelValue', ($event.target as HTMLInputElement).value)"
       />
@@ -36,7 +36,7 @@
         v-if="type === 'password'"
         type="button"
         tabindex="-1"
-        class="absolute right-3 text-white/40 hover:text-white/70 transition-colors"
+        class="absolute right-3 text-white/70 hover:text-brand-yellow transition-colors"
         @click="showPassword = !showPassword"
       >
         <svg v-if="!showPassword" width="16" height="16" viewBox="0 0 24 24" fill="none">
@@ -51,7 +51,7 @@
     </div>
 
     <!-- Error -->
-    <p v-if="error" class="text-xs text-red-400 mt-0.5 pl-0.5">{{ error }}</p>
+    <p v-if="error" class="text-xs text-red-300 mt-0.5 pl-0.5">{{ error }}</p>
   </div>
 </template>
 

@@ -10,8 +10,8 @@
     <div :class="['glass-card', { 'glass-card--medium': medium, 'glass-card--wide': wide }]">
       <!-- Brand -->
       <div class="flex items-center gap-2.5 mb-7">
-        <div class="w-8 h-8 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center flex-shrink-0">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" class="text-white">
+        <div class="w-8 h-8 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center flex-shrink-0 in-[.auth-brand]:bg-brand-yellow in-[.auth-brand]:border-brand-yellow">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" class="text-white in-[.auth-brand]:text-brand-blue">
             <path d="M12 2L2 7l10 5 10-5-10-5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
             <path d="M2 17l10 5 10-5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
             <path d="M2 12l10 5 10-5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
@@ -76,6 +76,23 @@ withDefaults(defineProps<{ medium?: boolean; wide?: boolean }>(), {
   background: #512ea1;
   top: 20%; right: 5%;
   animation: move4 16s ease-in-out infinite;
+}
+
+.auth-scene.auth-brand {
+  background: var(--color-brand-blue);
+}
+
+.auth-brand .orb-1,
+.auth-brand .orb-4 {
+  background: color-mix(in srgb, var(--color-brand-blue) 84%, white);
+}
+
+.auth-brand .orb-2 {
+  background: color-mix(in srgb, var(--color-brand-blue) 66%, black);
+}
+
+.auth-brand .orb-3 {
+  background: color-mix(in srgb, var(--color-brand-yellow) 15%, var(--color-brand-blue));
 }
 
 @keyframes move1 {

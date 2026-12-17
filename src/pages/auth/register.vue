@@ -1,8 +1,8 @@
 <template>
-  <AuthCard wide>
+  <AuthCard wide class="auth-brand">
     <div class="mb-7">
       <h1 class="text-2xl font-bold text-white tracking-tight">Create account</h1>
-      <p class="text-sm text-white/50 mt-1">Join EventHub and start discovering</p>
+      <p class="text-sm text-white/80 mt-1">Join EventHub and start discovering</p>
     </div>
 
     <div
@@ -73,7 +73,7 @@
             :style="{ width: `${strengthPercent}%` }"
             :class="{
               'bg-red-400':    strengthLevel === 'weak',
-              'bg-yellow-400': strengthLevel === 'medium',
+              'bg-brand-yellow': strengthLevel === 'medium',
               'bg-green-400':  strengthLevel === 'strong',
             }"
           />
@@ -81,9 +81,9 @@
         <span
           class="text-xs whitespace-nowrap"
           :class="{
-            'text-red-400':    strengthLevel === 'weak',
-            'text-yellow-400': strengthLevel === 'medium',
-            'text-green-400':  strengthLevel === 'strong',
+            'text-red-300':      strengthLevel === 'weak',
+            'text-brand-yellow': strengthLevel === 'medium',
+            'text-green-300':    strengthLevel === 'strong',
           }"
         >
           {{ strengthLabel }}
@@ -107,10 +107,10 @@
         </template>
       </AuthInput>
 
-      <p class="text-xs text-white/30 -mt-1">
-        By creating an account you agree to our
-        <a href="#" class="text-white/60 hover:text-white transition-colors">Terms</a> and
-        <a href="#" class="text-white/60 hover:text-white transition-colors">Privacy Policy</a>.
+      <p class="text-xs text-white/80 -mt-1">
+        By creating an account, you agree to the
+        <NuxtLink to="/terms-of-service" class="text-brand-yellow hover:text-yellow-300 transition-colors">Terms of Service</NuxtLink>.
+        Read the <NuxtLink to="/privacy-policy" class="text-brand-yellow hover:text-yellow-300 transition-colors">Privacy Policy</NuxtLink> to learn how EventHub handles your information.
       </p>
 
       <AuthButton type="submit" :loading="isLoading" class="mt-1">
@@ -120,13 +120,13 @@
 
     <div class="flex items-center gap-3 my-6">
       <div class="flex-1 h-px bg-white/10" />
-      <span class="text-xs text-white/30">or</span>
+      <span class="text-xs text-white/80">or</span>
       <div class="flex-1 h-px bg-white/10" />
     </div>
 
-    <p class="text-center text-sm text-white/40">
+    <p class="text-center text-sm text-white/80">
       Already have an account?
-      <NuxtLink to="/auth/login" class="text-white font-semibold hover:text-white/80 transition-colors ml-1">
+      <NuxtLink to="/auth/login" class="text-brand-yellow font-semibold hover:text-yellow-300 transition-colors ml-1">
         Sign in
       </NuxtLink>
     </p>
@@ -138,6 +138,7 @@ definePageMeta({ layout: false, middleware: 'guest' })
 import { reactive, ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/auth'
+import { getApiErrorMessage } from '../../utils/apiHelpers'
 
 const router    = useRouter()
 const authStore = useAuthStore()
@@ -212,8 +213,8 @@ async function handleSubmit() {
   try {
     await authStore.register(form.name, form.email, form.password)
     router.push('/')
-  } catch (err: any) {
-    authError.value = err?.message ?? 'Something went wrong. Please try again.'
+  } catch (error) {
+    authError.value = getApiErrorMessage(error, 'Unable to create your account. Please try again.')
   } finally {
     isLoading.value = false
   }

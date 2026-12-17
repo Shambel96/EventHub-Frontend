@@ -1,12 +1,13 @@
 <template>
-  <AuthCard medium>
+  <AuthCard medium class="auth-brand">
     <div class="mb-7">
       <h1 class="text-2xl font-bold text-white tracking-tight">Welcome back</h1>
-      <p class="text-sm text-white/50 mt-1">Sign in to your account to continue</p>
+      <p class="text-sm text-white/80 mt-1">Sign in to your account to continue</p>
     </div>
 
     <div
       v-if="authError"
+      role="alert"
       class="flex items-center gap-2 bg-red-500/15 border border-red-400/30 text-red-300 text-sm rounded-xl px-4 py-3 mb-5"
     >
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" class="flex-shrink-0">
@@ -51,7 +52,7 @@
       </AuthInput>
 
       <div class="flex justify-end -mt-1">
-        <NuxtLink to="/auth/forgot-password" class="text-xs text-white/40 hover:text-white/70 transition-colors">
+        <NuxtLink to="/auth/forgot-password" class="text-xs text-brand-yellow hover:text-yellow-300 transition-colors">
           Forgot password?
         </NuxtLink>
       </div>
@@ -63,13 +64,13 @@
 
     <div class="flex items-center gap-3 my-6">
       <div class="flex-1 h-px bg-white/10" />
-      <span class="text-xs text-white/30">or</span>
+      <span class="text-xs text-white/80">or</span>
       <div class="flex-1 h-px bg-white/10" />
     </div>
 
-    <p class="text-center text-sm text-white/40">
+    <p class="text-center text-sm text-white/80">
       Don't have an account?
-      <NuxtLink to="/auth/register" class="text-white font-semibold hover:text-white/80 transition-colors ml-1">
+      <NuxtLink to="/auth/register" class="text-brand-yellow font-semibold hover:text-yellow-300 transition-colors ml-1">
         Create one
       </NuxtLink>
     </p>
@@ -141,7 +142,16 @@ async function handleSubmit() {
 
     router.push('/dashboard')
   } catch (err: any) {
-    authError.value = err?.message ?? 'Something went wrong. Please try again.'
+    switch (err?.response?.status) {
+      case 401:
+        authError.value = 'Incorrect email or password. Please try again.'
+        break
+      case 403:
+        authError.value = 'Your account is inactive. Please contact support.'
+        break
+      default:
+        authError.value = 'Unable to sign in right now. Please try again.'
+    }
   } finally {
     isLoading.value = false
   }

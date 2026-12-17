@@ -51,6 +51,7 @@
 </template>
 
 <script setup lang="ts">
+import { getApiErrorMessage } from '../../utils/apiHelpers'
 const route = useRoute()
 const router = useRouter()
 
@@ -81,8 +82,8 @@ onMounted(async () => {
     success.value = true
     message.value = res.message || 'Your email has been verified successfully!'
     
-  } catch (err: any) {
-    error.value = err.data?.message || 'Failed to verify email. The link may have expired.'
+  } catch (failure) {
+    error.value = getApiErrorMessage(failure, 'Unable to verify your email. Please try again.')
   } finally {
     loading.value = false
   }
