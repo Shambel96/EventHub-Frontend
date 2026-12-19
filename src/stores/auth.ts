@@ -79,10 +79,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function register(name: string, email: string, password: string) {
-    const data = await authService.register(name, email, password)
-    token.value = data.token
-    user.value  = normalizeUser(data.user)
-    persist()
+    await authService.register(name, email, password)
   }
 
   function clearSession() {

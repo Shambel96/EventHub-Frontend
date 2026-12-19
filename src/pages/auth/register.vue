@@ -212,7 +212,7 @@ async function handleSubmit() {
   isLoading.value = true
   try {
     await authStore.register(form.name, form.email, form.password)
-    router.push('/')
+    await router.push('/auth/login')
   } catch (error) {
     authError.value = getApiErrorMessage(error, 'Unable to create your account. Please try again.')
   } finally {
