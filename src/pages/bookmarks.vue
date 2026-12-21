@@ -14,7 +14,7 @@
         </NuxtLink>
       </div>
     </div>
-
+saa
     <!-- Loading State -->
     <div v-if="eventsStore.isLoading" class="flex justify-center py-20">
       <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-blue"></div>
